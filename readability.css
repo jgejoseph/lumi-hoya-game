@@ -367,7 +367,13 @@ html.placing-treat, html.placing-treat body { overscroll-behavior-y: none; }
 .photo-modal__close { top: 2px; }
 .photo-modal__body > .daily-polaroid .daily-polaroid__title { display: none; }
 .photo-modal__body > .daily-polaroid .daily-polaroid__date {
- bottom: 7%;
+ bottom: 6%;
+ letter-spacing: .04em;
  color: #594b3c;
  font-size: 12px;
+}
+.photo-modal__body > .daily-polaroid .daily-polaroid__date::after {
+ content: '✦';
+ margin-left: .4em;
+ color: #a37a37;
 }

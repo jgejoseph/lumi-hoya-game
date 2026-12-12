@@ -130,7 +130,7 @@ function resizeRoom(){
 }
 resizeRoom();
 if(typeof ResizeObserver==='function')new ResizeObserver(resizeRoom).observe(canvas);else addEventListener('resize',resizeRoom);
-const wallFrames=Array.from({length:4},(_,i)=>({x:130+i*32,y:75,width:29,height:36}));
+const wallFrames=Array.from({length:4},(_,i)=>({x:130+i*32,y:75,width:29,height:32}));
 const wallPreviews=new WeakMap();
 function wallVisible(){
  return !world.ownsCollection('photos')||world.displayed('photos');
@@ -139,21 +139,21 @@ function drawPhotoWall(){
  if(!wallVisible())return;
  const photos=polaroidFeature.manager.state.photos;
  const framed=world.displayed('photos');
- if(framed)rect(128,73,129,40,'#a17a55');
+ if(framed)rect(128,73,129,36,'#a17a55');
  wallFrames.forEach(({x,y,width,height},index)=>{
   rect(x,y,width,height,framed?'#ddb780':'#ae977a');
-  rect(x+1,y+1,width-2,height-2,'#fff8e8');
+  rect(x+1,y+1,width-2,height-2,'#fffdf7');
   const photo=photos[index];
   if(!photo){
-   label('還沒',x+14,y+16,'#655542',10);
-   label('拍照',x+14,y+27,'#655542',10);
+   label('還沒',x+14,y+14,'#655542',10);
+   label('拍照',x+14,y+25,'#655542',10);
    return;
   }
-  if(!wallPreviews.has(photo))wallPreviews.set(photo,polaroidFeature.card(photo));
-  const card=wallPreviews.get(photo);
+  if(!wallPreviews.has(photo))wallPreviews.set(photo,polaroidFeature.photoViewport(photo));
+  const viewport=wallPreviews.get(photo);
   const size=25;
   g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.translate(x+2,y+2);g.beginPath();g.rect(0,0,size,size);g.clip();
-  for(const img of card.querySelectorAll('img')){
+  for(const img of viewport.querySelectorAll('img')){
    if(!img.naturalWidth)continue;
    if(img.classList.contains('photo-background'))g.drawImage(img,0,0,size,size);
    else if(img.classList.contains('photo-subject')){
