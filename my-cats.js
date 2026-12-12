@@ -1,13 +1,17 @@
 const MyCats = (() => {
   const defaults = {lumi:'Lumi', hoya:'Hoya'};
   const coats = {
-    original:['原本花色'],
     orange:['橘貓','#eca95d','#ffe4b7','#ca8045','#914a32'],
     white:['白貓','#fffaf2','#ffffff','#ddd6ce','#766969'],
     black:['黑貓','#494653','#605b68','#33323d','#241f2a'],
-    calico:['三花','#fff2db','#fffaf2','#dc8945','#443c40']
+    calico:['三花','#fff2db','#fffaf2','#dc8945','#443c40'],
+    ragdoll:['布偶貓'],
+    british:['英國短毛貓']
   };
+  const defaultBreed = {lumi:'ragdoll', hoya:'british'};
+  const originalArt = {ragdoll:'lumi', british:'hoya'};
   const profiles = {};
+  const art = id => originalArt[profiles[id].coat] || id;
   const name = id => profiles[id].name;
   // Expand the original story text once. Player names are always plain text.
   const text = value => String(value).replace(/Lumi|Hoya/g, token => name(token.toLowerCase()));
@@ -20,7 +24,6 @@ const MyCats = (() => {
   function prepare(room) {
     if (saved?.lumi && saved?.hoya) return;
     if (room) {
-      document.title = document.querySelector('.brand h1').textContent = 'Lumi & Hoya';
       const mark = document.createElement('span');
       mark.className = 'mark';
       mark.textContent = 'LH';
@@ -39,8 +42,8 @@ const MyCats = (() => {
       const input = form.elements[id], select = form.elements[id+'Coat'];
       input.required = select.required = true;
       input.pattern = '.*\\S.*';
-      select.options[0].replaceWith(new Option('選花色','',true,true));
-      select.options[0].disabled = true;
+      input.value = profiles[id].name;
+      select.value = profiles[id].coat;
     }
     dialog.showModal();
   }
@@ -48,7 +51,7 @@ const MyCats = (() => {
     const entry = saved?.[id];
     profiles[id] = {
       name: typeof entry?.name === 'string' && entry.name.trim() || defaults[id],
-      coat: Object.hasOwn(coats,entry?.coat) ? entry.coat : 'original'
+      coat: Object.hasOwn(coats,entry?.coat) ? entry.coat : defaultBreed[id]
     };
     const selector = form.elements[id+'Coat'];
     for (const [value,[label]] of Object.entries(coats)) selector.add(new Option(label,value));
@@ -93,7 +96,8 @@ const MyCats = (() => {
   function palette(original) {
     const result = {};
     function update() {
-      for (const [id,base] of Object.entries(original)) {
+      for (const id of Object.keys(original)) {
+        const base = {...original[art(id)], art:art(id)};
         const coat = profiles[id].coat;
         const [,fur,light,shade,dark] = coats[coat];
         result[id] = fur ? {...base,coat,fur,light,shade,dark,nose:'#ce8882'} : base;
@@ -115,7 +119,7 @@ const MyCats = (() => {
   // dark outlines, saturated accessories and eye colours.
   function tint(img,id) {
     const coat = profiles[id].coat;
-    if (coat==='original') return;
+    if (originalArt[coat]) return;
     const canvas = document.createElement('canvas');
     canvas.width = img.naturalWidth;
     canvas.height = img.naturalHeight;
@@ -140,5 +144,5 @@ const MyCats = (() => {
     ctx.putImageData(frame,0,0);
     img.src=canvas.toDataURL();
   }
-  return {name,text,palette,markings,tint,prepare,begin,get pending(){return pending;}};
+  return {name,art,text,palette,markings,tint,prepare,begin,get pending(){return pending;}};
 })();

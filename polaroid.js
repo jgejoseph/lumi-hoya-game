@@ -22,7 +22,7 @@ function groupPhotosByMonth(photos,todayKey=localDateKey()){
 function composePhoto(state,{date=new Date(),random=Math.random,context={},cat:forcedCat=null}={}){
  const today=localDateKey(date),existing=forcedCat&&state.photos.find(photo=>photo.date===today&&photo.cat===forcedCat);if(existing)return existing;
  const previous=state.photos[0],cat=forcedCat||state.lastPhotoCat?forcedCat||(state.lastPhotoCat==='lumi'?'hoya':'lumi'):random()<.5?'lumi':'hoya';
- const subjectId=pick(SUBJECTS[cat],random,previous?.cat===cat?previous.subjectId:null),profile=poseProfile(subjectId),backgroundId=pick(backgroundPool(context),random,previous?.backgroundId);
+ const subjectId=pick(SUBJECTS[MyCats.art(cat)],random,previous?.cat===cat?previous.subjectId:null),profile=poseProfile(subjectId),backgroundId=pick(backgroundPool(context),random,previous?.backgroundId);
  let foregroundId=null;if(random()<.2){const pool=profile==='sleeping'?FOREGROUNDS.filter(v=>v.includes('mouse')):FOREGROUNDS;foregroundId=pick(pool,random,previous?.foregroundId);}
  return {date:today,cat,backgroundId,subjectId,foregroundId,transforms:{subjectX:Math.round((random()-.5)*4),subjectScale:Number((.98+random()*.05).toFixed(3)),foregroundX:2}};
 }
@@ -41,7 +41,10 @@ const catName=id=>MyCats.name(id);
 function photoViewport(photo){
  const viewport=document.createElement('div');viewport.className='daily-polaroid__viewport';
  viewport.append(image(asset('background',photo.backgroundId),'photo-background','拍立得背景'));
- const subject=image(asset('main',photo.subjectId,photo.cat),'photo-subject',`${catName(photo.cat)} 今日主角`);viewport.append(subject);alphaFit(subject,poseProfile(photo.subjectId),photo.transforms);
+ const art=MyCats.art(photo.cat),pool=SUBJECTS[art];
+ const slot=Number(photo.subjectId.match(/_(\d+)/)?.[1])||1;
+ const subjectId=pool[(slot-1)%pool.length];
+ const subject=image(asset('main',subjectId,art),'photo-subject',`${catName(photo.cat)} 今日主角`);viewport.append(subject);alphaFit(subject,poseProfile(subjectId),photo.transforms);
  subject.addEventListener('load',()=>MyCats.tint(subject,photo.cat),{once:true});
  if(photo.foregroundId){const slot=document.createElement('div');slot.className='photo-foreground';slot.style.left=`${photo.transforms?.foregroundX??2}%`;slot.append(image(asset('foreground',photo.foregroundId),'','前景小客人'));viewport.append(slot);}
  return viewport;
