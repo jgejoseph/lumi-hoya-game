@@ -210,7 +210,56 @@ function drawLifeWindow(t){
  }
  g.restore();
 }
+let festiveTree=false;
+function drawWindowSnow(t){
+ g.save();
+ g.beginPath();g.rect(20,29,94,113);g.clip();
+ for(let i=0;i<32;i++){
+  const x=23+i*41%88+Math.sin(t+i)*3;
+  const y=28+(i*37+t*(6+i%5))%118;
+  rect(x,y,2,2,'#fffdf6');
+  if(i%7===0){
+   rect(x-2,y,6,1,'#ffffff');
+   rect(x,y-2,1,6,'#ffffff');
+  }
+ }
+ g.restore();
+}
+function drawStocking(){
+ g.save();g.translate(33,39);
+ line(0,-9,0,1,'#9d744d',1);
+ poly([[-5,0],[5,0],[5,15],[2,18],[-10,18],[-12,15],[-11,12],[-5,10]],'#b75343');
+ rect(-7,0,14,5,'#fff4d9');
+ oval(-10,15,3,3,'#fff4d9');
+ rect(-2,8,5,1,'#ffd98b');rect(0,6,1,5,'#ffd98b');
+ g.restore();
+}
+function drawChristmasTree(){
+ g.save();g.translate(Math.min(239,view.right-23),198);
+ oval(0,1,20,3,'#6d4b402b');
+ rect(-9,-12,18,13,'#a86948');rect(-11,-12,22,4,'#d59a66');
+ for(const [top,width] of [[-51,23],[-65,19],[-76,14]]){
+  const base=top+width+17;
+  poly([[0,top],[-width,base-3],[0,base],[width,base-3]],'#456856');
+  poly([[0,top],[-width,base-6],[0,base-4],[width,base-6]],'#65896c');
+  for(let x=-width+5;x<width;x+=5)rect(x,base-9-Math.round(x*x/55),2,2,'#ffe49a');
+ }
+ for(const [x,y] of [[-12,-21],[9,-25],[-5,-38],[8,-47],[-4,-57]]){
+  oval(x,y,3,3,'#b85442');rect(x-1,y-1,2,1,'#fff1cf');
+ }
+ poly([[0,-85],[2,-80],[7,-80],[3,-76],[4,-71],[0,-74],[-4,-71],[-3,-76],[-7,-80],[-2,-80]],'#edb64a');
+ rect(-1,-80,3,3,'#fff3be');
+ g.restore();
+}
+function drawChristmasHat(x,y){
+ g.save();g.translate(Math.round(x),Math.round(y));
+ poly([[-8,0],[-4,-9],[1,-13],[6,-12],[12,-6],[5,-7],[8,0]],'#bc5143');
+ rect(-9,-2,18,4,'#fff5dc');oval(11,-6,3,3,'#fff5dc');
+ g.restore();
+}
 function room(t){
+ const christmas=CatRoom.christmasSeason();
+ festiveTree=christmas&&world.displayed('christmasTree');
  $('storm-prompt').hidden=!(world.storm?.thunderStarted&&!world.storm.curtainClosed&&!world.storm.ending);
  rect(view.left,view.top,view.width,view.height,'#eadbc0');rect(view.left,view.top,view.width,191-view.top,'#e9ddc5');rect(view.left,view.top,view.width,5,'#d5c3a4');
  for(let x=-34-Math.ceil((-40-view.left)/22)*22;x<view.right;x+=22){rect(x,view.top,1,190-view.top,'#e2d4b9');for(let y=17-Math.ceil(-view.top/24)*24;y<185;y+=24){rect(x+9,y,2,2,'#d7cbae');rect(x+8,y+1,4,1,'#d7cbae');}}
@@ -237,6 +286,7 @@ function room(t){
   oval(67,138,15,8,'#708e6b');oval(87,136,17,11,'#5f7d60');oval(105,138,13,9,'#698766');
   oval(48,117,8,5,'#afc398');oval(94,108,7,4,'#8fa983');rect(20,139,94,3,'#78936f');g.restore();
  }
+ if(christmas)drawWindowSnow(t);
  wonders.drawWindow(g,world);drawPlane();drawBird();drawVisitors();drawLifeWindow(t);
  const flash=storm&&!storm.ending?(Math.max(0,1-storm.flashAge/.2)*.7+Math.max(0,1-Math.abs(storm.flashAge-.3)/.16)*.24)*stormFade*1.4:0;
  if(storm){g.save();g.beginPath();g.rect(20,29,94,113);g.clip();g.globalAlpha=stormFade*.38;rect(20,29,94,113,'#354a5b');g.globalAlpha=stormFade;for(let i=0;i<28;i++){const x=22+(i*37%91),y=29+((i*53+t*48)%119);line(x,y,x-2,y+7,world.outdoorNight?'#a3bbc6':'#829faa');}if(flash&&!storm.curtainClosed){g.globalAlpha=flash*.38;rect(20,29,94,113,'#f7f2dd');}g.restore();}
@@ -267,6 +317,8 @@ function room(t){
   }
  }
  drawRoomCollection(t);
+ if(christmas&&world.displayed('stocking'))drawStocking();
+ if(festiveTree)drawChristmasTree();
  label('L',112,221,'#8b896d',4);label('H',192,221,'#8b896d',4);
 }
 function drawFountain(){
@@ -443,6 +495,12 @@ function drawCat(c,t){
  const cycle=Math.sin(c.age*(chase?17:c.id==='hoya'?13:9)),breath=Math.sin(t*2.4)*.45,hop=play?Math.max(0,Math.sin(c.age*7))*7:0;
  const bellHop=bellReaction&&c.id==='lumi'?Math.max(0,Math.sin(Math.min(bellAge/.75,1)*Math.PI))*10:0;
  const feet=c.y-(c.z||0)-(c.lift||0)-bellHop,lean=rub?(1+Math.sin(c.age*2.5))*2:0;
+ if(festiveTree&&g.canvas===canvas&&!bellReaction&&!world.close&&!c.sleeping&&!c.goal&&!c.level&&
+    ['sit','idle'].includes(c.state)&&c.y>198&&t%16<3){
+  CatPoses.back(g,c,feet,t);
+  drawChristmasHat(c.x,feet-39);
+  return;
+ }
  if(c.rewardGlowUntil>world.time){const strength=Math.min(1,(c.rewardGlowUntil-world.time)/1.2),pulse=Math.sin(t*8)*2;g.save();g.globalAlpha=.65*strength;g.strokeStyle='#f7d873';g.lineWidth=2;g.beginPath();g.ellipse(c.x,feet-18,22+pulse,24+pulse,0,0,Math.PI*2);g.stroke();for(let i=0;i<5;i++){const a=i*Math.PI*2/5+t*.7;label('✦',c.x+Math.cos(a)*26,feet-18+Math.sin(a)*25,'#fff0a9',7);}g.restore();}
  // The AI's queued sill approach retains its state; display the existing walking gait.
  if(c.level===4&&c.x<84&&world.bird?.phase==='perch'&&world.bird.pawQueued===c.id&&c.state==='watch-bird'){drawCat({...c,state:'walk',facing:1,age:t},t);return;}
@@ -496,6 +554,7 @@ function drawCat(c,t){
   oval(-7,4,2,2,'#d99e91');oval(7,4,2,2,'#d99e91');rect(8,2,2,2,'#fff9d5');
  }
  line(-9,4,-16,3,'#f8e9cc');line(-9,6,-15,7,'#f8e9cc');line(9,4,16,3,'#f8e9cc');line(9,6,15,7,'#f8e9cc');
+ if(festiveTree&&g.canvas===canvas)drawChristmasHat(0,-11);
  if(c.petGlow>0){rect(-10,3,3,2,'#d89e8d');rect(8,3,3,2,'#d89e8d');}g.restore();wonders.drawPaw(g,c,p);g.restore();if(litterKick){const progress=clamp(c.age/1.15,0,1);for(let i=0;i<5;i++){const phase=clamp(progress*1.35-i*.08,0,1),x=c.x-12-phase*(12+i*4),y=feet-3-Math.sin(phase*Math.PI)*(5+i%3*3)+phase*12;oval(x,y+1,2+(i===0),2,'#957954');oval(x,y,2+(i===0),1,'#f2d69a');}if(world.litterDebug&&!c.litterParticlesLogged){world.traceLitter('particlesStarted');c.litterParticlesLogged=true;}}
  if(c.state==='furniture-hammock')label('z z',c.x+17,feet-20-Math.sin(t*2)*2,'#657b6e',8);
  if(c.sleeping){label('z'.repeat(2+Math.floor(t%3)),c.x+17,feet-20-Math.sin(t*2)*2,'#8e927c',7);drawDream(c,feet);const seasonal=world.seasonalBedStatus();if(seasonal.active&&world.isCatOnOwnBed(c)){if(seasonal.type==='cool'){const drift=Math.sin(t*1.8);snowflake(c.x-21+drift,feet-30-drift*2,4,'#4f91ad');snowflake(c.x-30-drift*2,feet-20-Math.sin(t*1.4)*2,2,'#72aec2');snowflake(c.x+24+drift*2,feet-31-Math.sin(t*1.6+1)*2,2,'#72aec2');}else label('♨',c.x-18,feet-24-Math.sin(t*1.8)*2,'#b45f47',9);}}
@@ -771,8 +830,8 @@ $('daily-open').onclick=()=>{renderDaily();setFooterCard('daily',true);};
 $('bell-rate-open').onclick=()=>setFooterCard('bell-rate',true);
 $('bell-rate-pet').textContent=CatRoom.ACTIONS.PET_BELLS.bells;
 $('bell-rate-play').textContent=CatRoom.ACTIONS.PLAY_WAND.bells;
-const collectionEntries=Object.entries(COLLECTIONS);
-const productIcons={tree:'▥',bed:'▤',hammock:'⌣',projector:'✦',photos:'▧',fish:'🐟',can:'🥫',catnip:'🌿',silvervine:'🍃',fishOil:'💧',freezeDried:'🍖',dental:'🦷'};
+const collectionEntries=Object.entries(COLLECTIONS).filter(([,item])=>!item.festival);
+const productIcons={christmasTree:'🎄',stocking:'🧦',tree:'▥',bed:'▤',hammock:'⌣',projector:'✦',photos:'▧',fish:'🐟',can:'🥫',catnip:'🌿',silvervine:'🍃',fishOil:'💧',freezeDried:'🍖',dental:'🦷'};
 function productButton(id,name,price){
  const button=actionButton('',null),info=makeText('span',name),status=makeText('small',`${price} 枚鈴鐺`);
  const icon=makeText('i',productIcons[id]);
@@ -780,7 +839,7 @@ function productButton(id,name,price){
  info.append(status);button.append(icon,info);
  return button;
 }
-const collectionButtons=collectionEntries.map(([id,item])=>{
+const collectionButtons=Object.entries(COLLECTIONS).map(([id,item])=>{
  const button=productButton(id,item.name,item.price);
  button.dataset.collection=id;
  button.onclick=()=>{
@@ -790,7 +849,7 @@ const collectionButtons=collectionEntries.map(([id,item])=>{
    return;
   }
   if(world.purchaseCollection(id)){save();hud();closeRewardPanel();}};
- $('collection-items').append(button);
+ $(item.festival?'festival-items':'collection-items').append(button);
  return button;
 });
 for(const [id,item] of Object.entries(REWARD_FOODS)){
@@ -814,6 +873,7 @@ function shopHud(){
  $('reward-open').setAttribute('aria-label',`開啟鈴鐺商店，目前 ${world.bells} 枚`);
  $('daily-open').disabled=!started;
  if($('reward-panel').hidden)return;
+ $('festival-title').hidden=$('festival-items').hidden=!CatRoom.christmasSeason();
  const count=collectionEntries.filter(([id])=>world.ownsCollection(id)).length;
  const next=collectionEntries.find(([id])=>!world.ownsCollection(id));
  $('collection-count').textContent=`${count}/${collectionEntries.length}`;
