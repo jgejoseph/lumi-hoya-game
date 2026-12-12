@@ -1,6 +1,6 @@
 /* Approved native pixel draft: render-only poses. */
 (function(root){'use strict';let g;
-const palette={lumi:{fur:'#f0e5cc',light:'#fff4df',shade:'#cbbda6',dark:'#726057',ear:'#a98c86',eye:'#78bad3',nose:'#604c49'},hoya:{fur:'#dab279',light:'#fff0cd',shade:'#ba8a50',dark:'#ae7c49',ear:'#e4afa0',eye:'#8b9e79',nose:'#d5908c'}};
+const palette=MyCats.palette({lumi:{fur:'#f0e5cc',light:'#fff4df',shade:'#cbbda6',dark:'#726057',ear:'#a98c86',eye:'#78bad3',nose:'#604c49'},hoya:{fur:'#dab279',light:'#fff0cd',shade:'#ba8a50',dark:'#ae7c49',ear:'#e4afa0',eye:'#8b9e79',nose:'#d5908c'}});
 function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
 function poly(points,c){g.fillStyle=c;g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(Math.round(x),Math.round(y)):g.moveTo(Math.round(x),Math.round(y)));g.closePath();g.fill();}
 function oval(x,y,rx,ry,c){for(let yy=-ry;yy<=ry;yy++){const width=Math.sqrt(Math.max(0,1-yy*yy/(ry*ry)))*rx;rect(x-width,y+yy,width*2,1,c);}}
@@ -10,7 +10,7 @@ function happyHead(c,openSmile=false){const p=palette[c.id],earTwitch=0;
  poly([[-11,-6],[-10,-13+earTwitch],[-4,-9]],p.dark);poly([[5,-9],[10,-13],[11,-5]],p.dark);
  poly([[-10,-8],[-10,-11+earTwitch],[-7,-9]],p.ear);poly([[7,-9],[9,-11],[10,-7]],p.ear);
  oval(0,-2,c.id==='hoya'?14:13,c.id==='hoya'?11:10,p.fur);rect(-13,-5,2,7,p.shade);rect(11,-4,2,6,p.shade);
- if(c.id==='lumi'){oval(0,-1,10,8,p.dark);rect(-12,2,3,3,p.fur);rect(10,2,3,3,p.fur);rect(-9,8,18,2,p.light);rect(-7,10,14,2,p.light);rect(-4,12,8,2,p.fur);}else{oval(0,4,11,5,p.light);rect(-7,-10,14,2,'#e9c38b');rect(-4,-9,2,3,p.shade);rect(2,-9,2,3,p.shade);}
+ if(p.coat)MyCats.markings(p,oval,rect);else if(c.id==='lumi'){oval(0,-1,10,8,p.dark);rect(-12,2,3,3,p.fur);rect(10,2,3,3,p.fur);rect(-9,8,18,2,p.light);rect(-7,10,14,2,p.light);rect(-4,12,8,2,p.fur);}else{oval(0,4,11,5,p.light);rect(-7,-10,14,2,'#e9c38b');rect(-4,-9,2,3,p.shade);rect(2,-9,2,3,p.shade);}
  for(const x of [-7,4]){if(c.id==='lumi'){const ink='#234e70';rect(x-3,-3,2,3,ink);rect(x-2,-5,2,2,ink);rect(x,-6,3,2,ink);rect(x+3,-5,2,2,ink);rect(x+4,-3,2,3,ink);}else{line(x-3,-2,x+1,-6,p.dark,2);line(x+1,-6,x+5,-2,p.dark,2);}}
  rect(-1,2,3,2,c.id==='lumi'?'#302b29':p.nose);
  if(openSmile){poly([[-4,5],[4,5],[3,9],[0,11],[-3,9]],'#604c49');rect(-2,8,4,2,'#d5908c');}else{rect(0,4,1,2,p.nose);line(-4,5,-2,7,p.nose);line(-2,7,2,7,p.nose);line(2,7,4,5,p.nose);}
@@ -52,7 +52,7 @@ function backHead(p,l,y){
  poly([[-12,y-5],[-12,y-15],[-5,y-11],[5,y-11],[11,y-15],[12,y-4]],p.shade);
  poly([[-11,y-6],[-10,y-13],[-4,y-9]],p.dark);poly([[5,y-9],[10,y-13],[11,y-5]],p.dark);
  oval(0,y-2,l?13:14,l?10:11,p.fur);rect(-13,y-5,2,7,p.shade);rect(11,y-4,2,6,p.shade);
- if(l){rect(-10,y+5,20,3,p.light);rect(-12,y+2,3,3,p.light);rect(9,y+2,3,3,p.light);}else{rect(-6,y-10,12,2,p.shade);rect(-3,y-8,6,4,p.shade);rect(-2,y-7,3,2,p.dark);}
+ if(p.coat)MyCats.markings(p,oval,rect,0,y);else if(l){rect(-10,y+5,20,3,p.light);rect(-12,y+2,3,3,p.light);rect(9,y+2,3,3,p.light);}else{rect(-6,y-10,12,2,p.shade);rect(-3,y-8,6,4,p.shade);rect(-2,y-7,3,2,p.dark);}
 }
 function back(c,t,standing=false,target=null){const p=palette[c.id],l=c.id==='lumi';g.save();g.translate(c.x,c.y);oval(0,2,17,3,'#79694d25');
 if(standing){
@@ -97,7 +97,7 @@ function scratch(c){const p=palette[c.id],l=c.id==='lumi',t=c.age+(l?0:1.3),stre
  poly([[-11,-6],[-10,-13],[-4,-9]],p.dark);poly([[5,-9],[10,-13],[11,-5]],p.dark);
  poly([[-10,-8],[-10,-11],[-7,-9]],p.ear);poly([[7,-9],[9,-11],[10,-7]],p.ear);
  oval(0,-2,l?13:14,l?10:11,p.fur);rect(11,-4,2,6,p.shade);
- if(l){oval(-2,-1,9,8,p.dark);rect(-9,8,17,2,p.light);rect(-6,10,12,2,p.light);}else{oval(-2,4,10,5,p.light);rect(-7,-10,14,2,'#e9c38b');rect(-4,-9,2,3,p.shade);rect(2,-9,2,3,p.shade);}
+ if(p.coat)MyCats.markings(p,oval,rect);else if(l){oval(-2,-1,9,8,p.dark);rect(-9,8,17,2,p.light);rect(-6,10,12,2,p.light);}else{oval(-2,4,10,5,p.light);rect(-7,-10,14,2,'#e9c38b');rect(-4,-9,2,3,p.shade);rect(2,-9,2,3,p.shade);}
  for(const x of [-8,2]){rect(x,-4,4,5,p.eye);rect(x,-3,2,4,'#364445');rect(x,-4,1,1,p.light);}
  rect(-5,2,3,2,l?'#403735':p.nose);rect(-4,4,1,2,p.dark);rect(-6,6,2,1,p.dark);rect(-3,6,2,1,p.dark);
  line(-10,4,-16,3,p.light);line(-10,6,-16,7,p.light);line(5,4,12,3,p.light);g.restore();

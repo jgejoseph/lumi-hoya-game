@@ -377,3 +377,13 @@ html.placing-treat, html.placing-treat body { overscroll-behavior-y: none; }
  margin-left: .4em;
  color: #a37a37;
 }
+
+.brand #settings-open { width:36px; height:36px; flex-basis:36px; padding:0; font-size:20px; cursor:pointer; }
+#cat-settings form > div:not(.sheet-heading) { display:grid; grid-template-columns: 1fr 40%; gap:10px; margin:8px 0; }
+#cat-settings label { min-width:0; font-size:13px; }
+#cat-settings input,#cat-settings select,#cat-settings button[type=submit] {
+ box-sizing:border-box; width:100%; min-height:40px; font-size:16px;
+ border:1px solid #c4b79f; border-radius:9px; padding:5px; color:#41362b; background:#fffaf0;
+}
+#cat-settings button[type=submit] { background:#dce8d5; }
+.cat-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }

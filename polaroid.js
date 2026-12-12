@@ -37,27 +37,29 @@ function asset(kind,id,cat){return `assets/polaroid/${kind}${cat?'/'+cat:''}/${i
 function paw(){const el=document.createElement('span');el.className='photo-paw';el.setAttribute('aria-hidden','true');for(let i=0;i<5;i++)el.append(document.createElement('i'));return el;}
 function image(src,className,alt){const img=document.createElement('img');img.src=src;img.className=className;img.alt=alt;img.draggable=false;return img;}
 function alphaFit(img,profile,transform={}){img.addEventListener('load',()=>{try{const sample=document.createElement('canvas'),size=420,scale=Math.min(1,size/Math.max(img.naturalWidth,img.naturalHeight));sample.width=Math.max(1,Math.round(img.naturalWidth*scale));sample.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=sample.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,sample.width,sample.height);const data=ctx.getImageData(0,0,sample.width,sample.height).data;let minX=sample.width,minY=sample.height,maxX=0,maxY=0;for(let y=0;y<sample.height;y+=2)for(let x=0;x<sample.width;x+=2)if(data[(y*sample.width+x)*4+3]>12){minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}if(minX>maxX)return;const config={standard:[.82,.90,.01],sleeping:[.76,.85,.04],bread_loaf:[.80,.86,.03],tall_hat:[.80,.88,.02]}[profile]||[.82,.90,.01],bw=(maxX-minX+1)/sample.width,bh=(maxY-minY+1)/sample.height,fit=Math.min(config[0]/bw,config[1]/bh)*(transform.subjectScale||1),width=fit*100,left=50-((minX+maxX+1)/(2*sample.width))*width+(transform.subjectX||0),top=(1-config[2])*100-((maxY+1)/sample.height)*width*(img.naturalHeight/img.naturalWidth);Object.assign(img.style,{width:`${width}%`,left:`${left}%`,top:`${top}%`});}catch{img.classList.add('photo-subject--fallback');}},{once:true});}
+const catName=id=>MyCats.name(id);
 function photoViewport(photo){
  const viewport=document.createElement('div');viewport.className='daily-polaroid__viewport';
  viewport.append(image(asset('background',photo.backgroundId),'photo-background','拍立得背景'));
- const subject=image(asset('main',photo.subjectId,photo.cat),'photo-subject',`${photo.cat==='lumi'?'Lumi':'Hoya'} 今日主角`);viewport.append(subject);alphaFit(subject,poseProfile(photo.subjectId),photo.transforms);
+ const subject=image(asset('main',photo.subjectId,photo.cat),'photo-subject',`${catName(photo.cat)} 今日主角`);viewport.append(subject);alphaFit(subject,poseProfile(photo.subjectId),photo.transforms);
+ subject.addEventListener('load',()=>MyCats.tint(subject,photo.cat),{once:true});
  if(photo.foregroundId){const slot=document.createElement('div');slot.className='photo-foreground';slot.style.left=`${photo.transforms?.foregroundX??2}%`;slot.append(image(asset('foreground',photo.foregroundId),'','前景小客人'));viewport.append(slot);}
  return viewport;
 }
 function card(photo,{mini=false}={}){
- const article=document.createElement('article');article.className='daily-polaroid'+(mini?' daily-polaroid--mini':'');article.dataset.date=photo.date;article.setAttribute('aria-label',`${photo.cat==='lumi'?'Lumi':'Hoya'} 的每日寫真，${displayDate(photo.date)}`);
+ const article=document.createElement('article');article.className='daily-polaroid'+(mini?' daily-polaroid--mini':'');article.dataset.date=photo.date;article.setAttribute('aria-label',`${catName(photo.cat)} 的每日寫真，${displayDate(photo.date)}`);
  const viewport=photoViewport(photo);
  const mask=document.createElement('span');mask.className='daily-polaroid__mask';mask.setAttribute('aria-hidden','true');viewport.append(mask);
- const title=document.createElement('div');title.className='daily-polaroid__title';title.append(paw(),document.createTextNode('Lumi & Hoya 小日子'));
- const time=document.createElement('time');time.className='daily-polaroid__date';time.dateTime=photo.date;time.textContent=mini?displayDate(photo.date):photo.date.slice(5).replace('-','/')+' '+(photo.cat==='lumi'?'Lumi':'Hoya');
+ const title=document.createElement('div');title.className='daily-polaroid__title';title.append(paw(),document.createTextNode(MyCats.text('Lumi & Hoya 小日子')));
+ const time=document.createElement('time');time.className='daily-polaroid__date';time.dateTime=photo.date;time.textContent=mini?catName(photo.cat):photo.date.slice(5).replace('-','/')+' '+(catName(photo.cat));
  article.append(viewport,title,time);return article;
 }
-function emptyCard(cat){const empty=document.createElement('div');empty.className='photo-empty';empty.setAttribute('aria-label',`${cat==='lumi'?'Lumi':'Hoya'} 這天沒有拍照`);const name=document.createElement('strong');name.textContent=cat==='lumi'?'Lumi':'Hoya';const copy=document.createElement('span');copy.textContent='這天沒有拍照';empty.append(name,copy);return empty;}
+function emptyCard(cat){const empty=document.createElement('div');empty.className='photo-empty';empty.setAttribute('aria-label',`${catName(cat)} 這天沒有拍照`);const name=document.createElement('strong');name.textContent=catName(cat);const copy=document.createElement('span');copy.textContent='這天沒有拍照';empty.append(name,copy);return empty;}
 function init({storage=root.localStorage,getContext=()=>({})}={}){
  const button=document.getElementById('photo-open'),quota=document.getElementById('photo-quota'),modal=document.getElementById('photo-modal');if(!button||!quota||!modal)return null;
  const manager=new DailyPhotos(storage),body=modal.querySelector('.photo-modal__body'),heading=modal.querySelector('h2'),copy=modal.querySelector('.photo-modal__copy'),shutter=modal.querySelector('#photo-shutter'),albumButton=modal.querySelector('#photo-album'),close=modal.querySelector('#photo-close'),flash=document.getElementById('photo-flash');
  const testMode=new URLSearchParams(root.location?.search||'').get('photoTest')==='1';let testCat=manager.nextCat(),testPrevious=null;
- const catName=id=>id==='lumi'?'Lumi':'Hoya';
+
  function refresh(){if(testMode){quota.textContent='測試模式：不限次數';button.classList.remove('is-complete');button.setAttribute('aria-label','拍立得測試模式，不限拍攝次數');return;}const left=manager.remaining();quota.textContent=`剩 ${left} 次`;button.classList.toggle('is-complete',left===0);button.setAttribute('aria-label',left?`今日剩餘 ${left} 次拍攝`:'今日兩張皆已拍攝，點擊查看今天的照片');}
  let viewing=-1,swipeStart=null;
  function viewPhoto(index){
@@ -91,7 +93,7 @@ function init({storage=root.localStorage,getContext=()=>({})}={}){
  function capture(){let result;if(testMode){const context={...getContext(),hour:new Date().getHours()},state={lastPhotoDate:'',lastPhotoCat:testPrevious?.cat||'',photos:testPrevious?[{...testPrevious,date:'test-previous'}]:[]},photo=composePhoto(state,{date:new Date(),random:manager.random,context,cat:testCat});testPrevious=photo;testCat=testCat==='lumi'?'hoya':'lumi';result={photo,created:true};}else result=manager.capture({...getContext(),hour:new Date().getHours()});if(result.created){flash.classList.remove('take');void flash.offsetWidth;flash.classList.add('take');}showPhoto(result.photo,result.created);refresh();}
  function album(todayOnly=false){
   viewing=-1;
-  heading.textContent=todayOnly?'今天的 Lumi & Hoya':'寫真相簿';copy.textContent=todayOnly?'今天留下的寫真':'從最近的日子慢慢往回看';shutter.hidden=true;albumButton.hidden=true;
+  heading.textContent=todayOnly?MyCats.text('今天的 Lumi & Hoya'):'寫真相簿';copy.textContent=todayOnly?'今天留下的寫真':'從最近的日子慢慢往回看';shutter.hidden=true;albumButton.hidden=true;
   const photos=todayOnly?manager.today():manager.state.photos,months=groupPhotosByMonth(photos,localDateKey(manager.now())),book=document.createElement('div');book.className='photo-album';
   const pending=new WeakMap(),observer=typeof root.IntersectionObserver==='function'?new root.IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){pending.get(entry.target)?.();observer.unobserve(entry.target);}},{rootMargin:'180px'}):null;
   const photoSlot=(photo,cat)=>{if(!photo)return emptyCard(cat);const item=document.createElement('button');item.type='button';item.className='photo-album__photo';item.setAttribute('aria-label',`${catName(cat)} ${displayDate(photo.date)} 寫真`);item.onclick=()=>viewPhoto(manager.state.photos.indexOf(photo));const hydrate=()=>{if(!item.firstChild)item.append(card(photo,{mini:true}));};if(observer){pending.set(item,hydrate);observer.observe(item);}else hydrate();return item;};
