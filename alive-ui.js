@@ -29,6 +29,9 @@ class LifeRoom {
   this.cueDuration=1.45;
   this.bubbleButtons=Object.fromEntries(CAT_IDS.map(id=>[id,ui.byId('bubble-'+id)]));
   for(const id of CAT_IDS)this.bubbleButtons[id].onclick=()=>this.replyBubble(id);
+  this.littleCard=ui.byId('little-card');
+  ui.byId('little-minimize').onclick=()=>this.hideLittle(true);
+  ui.byId('little-close').onclick=()=>this.hideLittle();
   const clicks={'little-open':()=>this.openLittle(),'visitors-open':()=>this.openGuide(),'letters-open':()=>this.openLetters(),'visitor-knock':()=>this.openVisitor()};
   for(const [id,handler] of Object.entries(clicks))ui.byId(id).onclick=handler;
   ui.dialog.addEventListener('close',()=>{this.dialogMode=null;});
@@ -73,6 +76,7 @@ class LifeRoom {
   if(!this.started)return;
   this.time+=dt;
   const {life,world}=this;
+  const roomPanelOpen=this.roomPanelOpen();
   life.bubblesAt(this.time,world.cats,world.cleanliness);
   for(const c of world.cats){
    const cue=life.cues[c.id];
@@ -88,14 +92,14 @@ class LifeRoom {
    }
   }
   if(life.pair&&(this.time>=life.pair.until||!this.canStagePair()))this.finishPair();
-  if(this.time>=life.nextPair&&!life.pair&&this.canStagePair()&&!this.ui.dialog.open){
+  if(this.time>=life.nextPair&&!life.pair&&this.canStagePair()&&!roomPanelOpen){
    world.endSocial();
    const pair=life.startPair(this.time);
    this.ui.byId('pair-caption').textContent=pair.item.start;
    this.ui.save();
   }
   if(life.visitor&&this.dialogMode!=='visitor'&&(this.time>=life.visitor.until||world.wolf||world.storm?.curtainClosed||world.isGoodnightMode))life.visitor=null;
-  if(this.time>=life.nextVisit&&!life.visitor&&this.roomQuiet()&&!world.isGoodnightMode&&!world.bird&&!world.storm&&!this.ui.dialog.open){
+  if(this.time>=life.nextVisit&&!life.visitor&&this.roomQuiet()&&!world.isGoodnightMode&&!world.bird&&!world.storm&&!roomPanelOpen){
    const visitor=life.arrive(this.time);
    this.ui.notify('窗邊來了一位新客人 · '+visitor.kind,5);
    this.ui.save();
@@ -107,10 +111,13 @@ class LifeRoom {
    this.announceLittle();
   }
  }
+ roomPanelOpen(){
+  return this.ui.dialog.open||this.littleCard.open||this.ui.byId('daily-card').open;
+ }
  announceLittle(){
   const date=this.life.now(),day=dateKey(date),events=this.life.littleEvents(date);
   if(this.bulletinDay!==day){this.bulletinDay=day;this.nextBulletin=this.time+38;this.announced=new Set();}
-  if(this.time<this.nextBulletin||!this.roomQuiet()||this.life.pair||this.life.visitor||this.ui.dialog.open)return;
+  if(this.time<this.nextBulletin||!this.roomQuiet()||this.life.pair||this.life.visitor||this.roomPanelOpen())return;
   const choices=this.life.today(date).choices,entry=events.find(event=>!this.announced.has(event[0])&&!Object.prototype.hasOwnProperty.call(choices,event[0]));
   if(!entry)return;
   this.announced.add(entry[0]);this.nextBulletin=this.time+72;
@@ -137,7 +144,8 @@ class LifeRoom {
   }
  }
  updateBadges(){
-  const byId=this.ui.byId,day=this.life.today(),events=this.life.littleEvents();
+  const byId=this.ui.byId,date=this.life.now(),day=this.life.today(date),events=this.life.littleEvents(date);
+  if(this.littleCard.open&&this.littleDay!==dateKey(date))this.openLittle();
   const complete=events.filter(event=>Object.prototype.hasOwnProperty.call(day.choices,event[0])).length;
   const unread=this.life.data.letters.filter(entry=>entry.unread).length;
   const collected=VISITORS.filter(v=>this.life.data.visitors[v.id].collected).length;
@@ -184,7 +192,9 @@ class LifeRoom {
   this.react(c,id==='lumi'?'hop':'nuzzle');
   this.ui.sound(id==='lumi'?'meow':'purr',id);
   this.ui.haptic('bubble',9,.08);
-  this.ui.notify(id==='lumi'?'Lumi 一聽見你，就高高跳了一下。':'Hoya 慢慢眨眼，把臉在空中蹭了蹭。');
+  this.ui.notify(this.canReact(c)
+   ?(id==='lumi'?'Lumi 輕輕跳了一下。':'Hoya 偏過臉蹭了蹭。')
+   :NAMES[id]+' · 你回應了這句悄悄話。');
   this.ui.save();
  }
  finishPair(id){
@@ -262,75 +272,97 @@ class LifeRoom {
   this.dialogMode=mode;
   this.ui.open(title);
   this.ui.body.replaceChildren(...nodes);
+  this.ui.body.scrollTop=0;
  }
  closeButton(){return this.ui.button('回到房間',()=>this.ui.dialog.close(),'dialog-primary');}
- openLittle(outcome=null){
-  const {button,text}=this.ui,day=this.life.today(),items=this.life.littleEvents();
+ hideLittle(minimized=false){
+  this.ui.byId('little-open').setAttribute('aria-label',minimized?'展開小插曲':'小插曲');
+  this.ui.setFooterCard('little',false);
+ }
+ openLittle(){
+  const {byId,button,text}=this.ui,date=this.life.now();
+  this.littleDay=dateKey(date);
+  const day=this.life.today(date),items=this.life.littleEvents(date);
   const current=items.find(item=>!Object.prototype.hasOwnProperty.call(day.choices,item[0]));
-  const nodes=[text('p','純敘事。無鈴鐺、無數值變動，也不會啟動引擎事件。','dialog-muted')];
-  if(outcome)nodes.push(text('p',outcome,'dialog-result'));
+  const nodes=[];
   if(current){
    const [id,title,prompt,...choices]=current;
    nodes.push(text('h3',title),text('p',prompt));
-   choices.forEach(([name],index)=>nodes.push(button(name,()=>{
+   const options=document.createElement('div');
+   options.className='footer-card-options';
+   choices.forEach(([name],index)=>options.append(button(name,()=>{
+    if(this.littleDay!==dateKey(this.life.now())){this.openLittle();return;}
     const result=this.life.answerLittle(id,index);
-    if(result){
-     if(id==='rain')this.rainUntil=this.time+9;
-     if(id==='bird')this.littleBirdUntil=this.time+7;
-     this.react(this.world.current,index?'nuzzle':'hop');
-     this.ui.save();this.updateBadges();this.openLittle(result);
-    }else this.openLittle();
-   },'dialog-choice')));
-  }else nodes.push(text('h3','今天的小事都收好了'),this.closeButton());
+    if(!result){this.openLittle();return;}
+    if(id==='rain')this.rainUntil=this.time+9;
+    if(id==='bird')this.littleBirdUntil=this.time+7;
+    this.react(this.world.current,index?'nuzzle':'hop');
+    this.ui.save();this.updateBadges();
+    this.hideLittle(true);
+    this.ui.notify(result);
+   },'footer-card-choice')));
+   nodes.push(options);
+  }else nodes.push(text('h3','今日已完成'));
   const done=items.filter(item=>Object.prototype.hasOwnProperty.call(day.choices,item[0]));
   if(done.length){
-   const log=document.createElement('details');
-   log.append(text('summary','回看今天的小事'));
+   const log=document.createElement('ul');
+   log.className='little-history';
    for(const item of done){
-    const [id,name]=item;
-    log.append(text('p',name+' · '+item[3+day.choices[id]][1]));
+    const id=item[0];
+    log.append(text('li',item[3+day.choices[id]][1]));
    }
    nodes.push(log);
   }
-  this.open('小插曲','little',nodes);
+  const body=byId('little-body');
+  body.replaceChildren(...nodes);
+  body.scrollTop=0;
+  byId('little-open').removeAttribute('aria-label');
+  this.ui.setFooterCard('little',true);
  }
  openGuide(outcome=null){
   const {button,text}=this.ui;
-  const nodes=[text('p','按個性選擇招呼方式。互動只記錄圖鑑，無鈴鐺，也不影響貓咪數值。','dialog-muted')];
+  const intro=document.createElement('div');
+  intro.className='visitor-guide-intro';
+  intro.append(text('p','只記圖鑑，不影響數值。','dialog-muted'));
+  if(this.life.visitor)intro.append(button('看看訪客',()=>this.openVisitor(),'dialog-primary'));
+  const nodes=[intro];
   if(outcome)nodes.push(text('p',outcome,'dialog-result'));
-  if(this.life.visitor)nodes.push(button('去看看窗邊的客人',()=>this.openVisitor(),'dialog-primary'));
   const cards=document.createElement('ul');cards.className='visitor-guide';
   for(const v of VISITORS){
    const d=this.life.data.visitors[v.id],card=document.createElement('li'),icon=text('span','●','visitor-icon');
    icon.style.setProperty('--visitor-fur',v.color);icon.setAttribute('aria-hidden','true');
    const copy=document.createElement('div');
-   copy.append(text('strong',v.name+' · '+v.kind+'　'+(d.collected?'已收錄':'待收錄')),text('p',v.nature),
-    text('small','來過 '+d.visits+' 次'+(d.firstDate?' · 初見 '+d.firstDate:'')));
+   copy.append(text('strong',v.name+' · '+v.kind+' · '+(d.collected?'已收錄':'待收錄')),
+    text('p',v.nature+' · 來過 '+d.visits+' 次'));
    card.append(icon,copy);cards.append(card);
   }
   nodes.push(cards);
-  if(VISITORS.every(v=>this.life.data.visitors[v.id].collected))nodes.push(text('p','圖鑑集齊了！窗邊的每位朋友都留下一個小腳印。','dialog-result'));
-  this.open('窗邊訪客圖鑑','guide',nodes);
+  if(!outcome&&VISITORS.every(v=>this.life.data.visitors[v.id].collected))nodes.push(text('p','圖鑑集齊了！','dialog-result'));
+  this.open('訪客圖鑑','guide',nodes);
  }
  openVisitor(){
   if(!this.life.visitor){this.openGuide();return;}
   const {item}=this.life.visitor,{text,button}=this.ui;
-  const nodes=[text('h3',item.name+' · '+item.kind),text('p',item.nature+' 這次互動只記錄圖鑑，無鈴鐺，也不影響貓咪數值。')];
+  const nodes=[text('p',item.nature)];
   for(const [label,greet] of [['輕聲打招呼',true],['安靜看著牠',false]])
    nodes.push(button(label,()=>{
     const outcome=this.life.answerVisitor(greet);
     this.ui.save();this.updateBadges();this.openGuide(outcome);
    },'dialog-choice'));
-  this.open('窗邊有客人','visitor',nodes);
+  this.open(item.name+' · '+item.kind,'visitor',nodes);
  }
  openLetters(){
   const {text}=this.ui,letters=this.life.data.letters;
   const nodes=letters.length?[...letters].reverse().map(entry=>{
    const [id,content]=LETTERS[entry.index],card=document.createElement('article');
    card.className='life-letter';
-   card.append(text('small',entry.date+' · '+NAMES[id]),text('p',content));entry.unread=false;
+   const date=text('time',entry.date.slice(5).replace('-','/'));
+   date.dateTime=entry.date;
+   const byline=text('small','');
+   byline.append(date,document.createTextNode(' '+NAMES[id]));
+   card.append(byline,text('p',content));entry.unread=false;
    return card;
-  }):[text('p','離線滿 2 小時再回來，就會收到貓咪的小紙條。')];
+  }):[text('p','離線滿 2 小時後會收到紙條。')];
   this.open('小紙條','letters',nodes);
   this.updateBadges();this.ui.save();
  }
@@ -338,7 +370,7 @@ class LifeRoom {
   const {text,button}=this.ui;
   if(!spoken){
    this.open('晚安，Lumi 和 Hoya','goodnight',[
-    text('p','兩隻貓慢慢安靜下來。要一起說晚安嗎？'),
+    text('p','一起說晚安吧。'),
     button('跟牠們說晚安',()=>{
      for(const cat of this.world.cats)this.react(cat,'yawn');
      this.ui.sound('purr');this.openGoodnight(true);
@@ -347,7 +379,10 @@ class LifeRoom {
    return;
   }
   this.open('晚安，Lumi 和 Hoya','goodnight',[
-   text('p','每晚首次關燈，兩貓心情各加 4。關燈未滿 10 分鐘就重開，兩貓心情各減 4、怒氣各加 15。隔天早晨沒有固定獎勵。'),
+   text('p','首次關燈，兩貓心情各 +4。'),
+   text('p','未滿 10 分鐘開燈：'),
+   text('p','兩貓心情各 −4，怒氣各 +15。'),
+   text('p','隔天早晨無固定獎勵。'),
    button('關燈',()=>{
     this.world.toggleNight();
     if(this.world.isGoodnightMode){

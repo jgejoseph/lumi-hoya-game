@@ -38,6 +38,7 @@
       "category": "cat_care",
       "title": "🐾 養貓小常識",
       "text": "貓對水的氣味很敏感，水碗若留下食物碎屑或異味，牠可能喝得比較少；每天換水也要洗碗。",
+      "short_text": "換水時也要洗掉碗裡的異味。",
       "trigger": "feeding",
       "tags": [
         "water"
@@ -50,6 +51,7 @@
       "category": "cat_care",
       "title": "🐾 養貓小常識",
       "text": "貓不是一次睡滿整夜，而是分成許多段短睡眠；清晨與傍晚常是牠們較活躍的時段。",
+      "short_text": "貓分段睡，晨昏通常更活躍。",
       "trigger": "sleep",
       "tags": [
         "sleep"
@@ -62,6 +64,7 @@
       "category": "cat_care",
       "title": "🐾 養貓小常識",
       "text": "有些貓會掩埋排泄物，這和牠們保留乾淨活動區域的習性有關；砂盆太髒時可能改找別處。",
+      "short_text": "砂盆太髒，貓可能另找地方。",
       "trigger": "litter",
       "tags": [
         "litter"
@@ -74,6 +77,7 @@
       "category": "cat_care",
       "title": "🐾 養貓小常識",
       "text": "逗貓棒模仿獵物忽快忽慢的移動，讓貓能追逐、撲抓；偶爾讓牠抓到，遊戲才有完成感。",
+      "short_text": "玩逗貓棒時，偶爾讓貓抓到。",
       "trigger": "play",
       "tags": [
         "play"
@@ -86,6 +90,7 @@
       "category": "cat_care",
       "title": "🐾 養貓小常識",
       "text": "貓主動靠近時，可以先伸手讓牠嗅聞；若身體僵硬或轉身離開，就表示這次互動該停了。",
+      "short_text": "貓僵住或轉身時，先停手。",
       "trigger": "petting",
       "tags": [
         "touch"
@@ -110,6 +115,7 @@
       "category": "cat_care",
       "title": "🐾 養貓小常識",
       "text": "耳朵向後壓可能表示緊張或不耐煩，還要一起觀察尾巴、眼睛和身體姿勢，不能只看一個訊號。",
+      "short_text": "貓耳向後壓，可能是緊張。",
       "trigger": "annoyed",
       "tags": [
         "body_language"
@@ -122,6 +128,7 @@
       "category": "cat_care",
       "title": "🐾 養貓小常識",
       "text": "貓尾巴大幅快速甩動時，常代表情緒變得激動；這和狗開心搖尾巴的意思不一定相同。",
+      "short_text": "貓快速甩尾，可能很激動。",
       "trigger": "annoyed",
       "tags": [
         "body_language"
@@ -134,6 +141,7 @@
       "category": "cat_care",
       "title": "🐾 養貓小常識",
       "text": "貓的臉頰有氣味腺，輕輕蹭家具或熟悉的人時，會留下自己熟悉的氣味，幫助牠認識環境。",
+      "short_text": "貓蹭臉頰會留下熟悉氣味。",
       "trigger": "petting",
       "tags": [
         "touch"
@@ -146,6 +154,7 @@
       "category": "cat_care",
       "title": "🐾 養貓小常識",
       "text": "貓露出肚子可能是在放鬆或打招呼，卻不一定想被摸肚子；先看牠有沒有主動靠近你的手。",
+      "short_text": "翻肚可能是放鬆，未必想被摸。",
       "trigger": "petting",
       "tags": [
         "touch"
@@ -158,6 +167,7 @@
       "category": "cat_care",
       "title": "🐾 養貓小常識",
       "text": "貓鬍鬚的根部連著敏感的神經，能察覺近處物體與空氣細微變化；修剪鬍鬚會干擾牠探索。",
+      "short_text": "貓鬍鬚能感知近物和氣流。",
       "trigger": "petting",
       "tags": [
         "whiskers"
@@ -218,6 +228,7 @@
       "category": "cat_care",
       "title": "🐾 養貓小常識",
       "text": "直接用手和貓追打，可能讓牠把手指當成獵物；用逗貓棒能保留追逐樂趣，也較容易保持距離。",
+      "short_text": "用逗貓棒陪玩，別拿手指逗。",
       "trigger": "play",
       "tags": [
         "safety"
@@ -230,6 +241,7 @@
       "category": "cat_care",
       "title": "🐾 養貓小常識",
       "text": "逗貓棒的細繩適合有人陪同時玩，收起來可避免貓獨自咬斷或吞下線段；玩具也需要定期檢查。",
+      "short_text": "玩完收起細繩，避免貓誤吞。",
       "trigger": "play",
       "tags": [
         "safety"
@@ -350,6 +362,7 @@
       "category": "cat_care",
       "title": "🐾 養貓小常識",
       "text": "貓舔毛時，舌頭表面的小倒鉤會帶走鬆脫的毛髮；換毛時適度梳毛，也能減少牠吞進的毛。",
+      "short_text": "梳毛能減少貓吞下的毛。",
       "trigger": "grooming",
       "tags": [
         "grooming"
@@ -398,6 +411,7 @@
       "category": "cat_care",
       "title": "🐾 養貓小常識",
       "text": "抓抓不只是磨爪，也能伸展身體、留下氣味訊號；在常走動的地方放抓板，比藏在角落更實用。",
+      "short_text": "抓板放在貓常經過的地方。",
       "trigger": "scratch",
       "tags": [
         "behavior"
@@ -422,6 +436,7 @@
       "category": "cat_care",
       "title": "🐾 養貓小常識",
       "text": "窗外快速移動的鳥會吸引貓的視線，因為追蹤小型動物的動作本來就是牠們的天性。",
+      "short_text": "追蹤小動物是貓的天性。",
       "trigger": "bird_event",
       "tags": [
         "bird"
@@ -434,6 +449,7 @@
       "category": "cat_care",
       "title": "🐾 養貓小常識",
       "text": "貓專心看窗外時，突然從背後碰牠可能引發驚跳；先讓牠聽見你的聲音，再慢慢靠近。",
+      "short_text": "貓看窗外時，先出聲再靠近。",
       "trigger": "bird_event",
       "tags": [
         "bird",
@@ -447,6 +463,7 @@
       "category": "cat_care",
       "title": "🐾 養貓小常識",
       "text": "呼嚕常在放鬆時出現，但緊張時也可能呼嚕；要一起看耳朵、瞳孔與姿勢，才能判斷心情。",
+      "short_text": "貓放鬆或緊張時都可能呼嚕。",
       "trigger": "petting",
       "tags": [
         "purr"
@@ -519,6 +536,7 @@
       "category": "science",
       "title": "🔬 科學小知識",
       "text": "聲音的高低取決於振動頻率，音量則和振幅有關；蚊子的細嗡聲與雷聲因此聽起來差很多。",
+      "short_text": "振動頻率越高，音調越高。",
       "trigger": "random",
       "tags": [
         "sound"
@@ -543,6 +561,7 @@
       "category": "science",
       "title": "🔬 科學小知識",
       "text": "陽光裡有許多顏色，短波長的藍光較容易被空氣散射，所以晴朗白天的天空常看起來是藍色。",
+      "short_text": "藍光容易散射，天空因此偏藍。",
       "trigger": "random",
       "tags": [
         "sky"
@@ -627,6 +646,7 @@
       "category": "science",
       "title": "🔬 科學小知識",
       "text": "月亮並不自己發光；月相變化是因為太陽照亮月球的一半，而我們每天看到的亮面角度不同。",
+      "short_text": "月相是亮面角度不同造成的。",
       "trigger": "night",
       "tags": [
         "space"
@@ -699,6 +719,7 @@
       "category": "science",
       "title": "🔬 科學小知識",
       "text": "彩虹不只是雨滴把光染色；陽光進入水滴後折射、反射再射出，不同顏色的光分開了。",
+      "short_text": "陽光經雨滴分開，形成彩虹。",
       "trigger": "rain",
       "tags": [
         "light",
@@ -760,6 +781,7 @@
       "category": "nature",
       "title": "🌿 自然小知識",
       "text": "不少候鳥在夜間遷徙，會利用星空等線索判斷方向；城市過亮的燈光可能干擾牠們的路線。",
+      "short_text": "有些候鳥靠星空辨別方向。",
       "trigger": "bird_event",
       "tags": [
         "bird"
@@ -784,6 +806,7 @@
       "category": "nature",
       "title": "🌿 自然小知識",
       "text": "蝴蝶的腳上有能感受味道的構造，停在葉子上就能取得線索；這也有助於選擇產卵位置。",
+      "short_text": "蝴蝶能用腳感受味道。",
       "trigger": "random",
       "tags": [
         "insect"
@@ -845,6 +868,7 @@
       "category": "nature",
       "title": "🌿 自然小知識",
       "text": "雲由大量微小水滴或冰晶組成，雖然整片雲的水不少，單顆水滴卻很小，能暫時飄在空中。",
+      "short_text": "雲由微小水滴或冰晶組成。",
       "trigger": "rain",
       "tags": [
         "weather"
@@ -917,6 +941,7 @@
       "category": "nature",
       "title": "🌿 自然小知識",
       "text": "蝌蚪長成青蛙時，不只長出四肢，呼吸方式也會改變；尾巴裡的養分會逐漸被身體吸收。",
+      "short_text": "蝌蚪會吸收尾巴裡的養分。",
       "trigger": "random",
       "tags": [
         "animal"
@@ -929,6 +954,7 @@
       "category": "nature",
       "title": "🌿 自然小知識",
       "text": "蜘蛛有八隻腳，身體也和六隻腳的昆蟲不同；牠們同屬節肢動物，卻分在不同的類群。",
+      "short_text": "蜘蛛八隻腳，昆蟲六隻。",
       "trigger": "random",
       "tags": [
         "animal"
@@ -941,6 +967,7 @@
       "category": "nature",
       "title": "🌿 自然小知識",
       "text": "螞蟻找到食物後，常沿途留下費洛蒙氣味；同伴跟著這條氣味路線，就能往返食物與巢穴。",
+      "short_text": "螞蟻會跟著同伴的氣味找路。",
       "trigger": "random",
       "tags": [
         "insect"
@@ -965,6 +992,7 @@
       "category": "nature",
       "title": "🌿 自然小知識",
       "text": "壁虎腳趾下有大量極細的毛狀構造，能和表面緊密接觸，因此牠不靠膠水也能爬上牆面。",
+      "short_text": "壁虎腳上的微毛讓牠能爬牆。",
       "trigger": "random",
       "tags": [
         "weather"
@@ -977,6 +1005,7 @@
       "category": "nature",
       "title": "🌿 自然小知識",
       "text": "老鼠屬於囓齒動物，門齒會持續生長；啃咬硬物能磨耗牙齒，鬍鬚也有助於在暗處探路。",
+      "short_text": "老鼠會啃硬物磨掉長出的門齒。",
       "trigger": "night",
       "tags": [
         "space"
@@ -989,6 +1018,7 @@
       "category": "nature",
       "title": "🌿 自然小知識",
       "text": "會吸血的是雌蚊，牠能利用呼吸排出的二氧化碳尋找動物；蚊子的幼蟲則生活在水中。",
+      "short_text": "雌蚊會靠二氧化碳尋找動物。",
       "trigger": "random",
       "tags": [
         "season"

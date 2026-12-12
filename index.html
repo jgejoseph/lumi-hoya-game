@@ -6,33 +6,39 @@
   <meta name="theme-color" content="#f4edde">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Lumi & Hoya · 小日子</title>
-  <link rel="stylesheet" href="style.css?v=0.2.0-Phase2-dev.2">
+  <link rel="stylesheet" href="style.css?v=0.2.0-Phase2-dev.2-compact.1">
   <link rel="stylesheet" href="polaroid.css?v=0.2.0-Phase2-dev.2">
-  <link rel="stylesheet" href="alive.css?v=0.2.0-Phase2-dev.2">
-  <link rel="stylesheet" href="readability.css?v=0.2.0-Phase2-dev.2">
+  <link rel="stylesheet" href="alive.css?v=0.2.0-Phase2-dev.2-compact.1">
+  <link rel="stylesheet" href="readability.css?v=0.2.0-Phase2-dev.2-compact.2">
 </head>
 <body>
 <input id="ios-haptic" type="checkbox" switch tabindex="-1" aria-hidden="true" style="position:fixed;left:-20px;top:-20px;width:1px;height:1px;opacity:.001;pointer-events:none">
 <audio id="bgm-media" src="bgm.wav?v=v0.1.16" preload="auto" loop playsinline></audio>
-<audio id="danger-bgm-media" src="danger_bgm_v2.wav?v=20260914u2" preload="auto" loop playsinline></audio>
 <main class="game">
-  <header><div class="brand"><span class="mark">LH</span><div><h1>Lumi & Hoya</h1><p>小日子<span class="brand-english"> · a little room for two</span></p></div></div><div class="top-actions"><button id="care-score" aria-expanded="false"><span>🐾</span> <b id="care-value">0</b><small>/100</small><span id="care-delta"></span></button><div id="care-breakdown" hidden><span>Lumi <b id="care-lumi">0</b>/100</span><span>Hoya <b id="care-hoya">0</b>/100</span><span>潔淨 <b id="care-home">0</b>/30</span></div><button id="music" aria-label="開啟全部聲音" aria-pressed="false">♫<span class="sound-dot"></span></button></div></header>
+  <header><div class="brand"><span class="mark">LH</span><div><h1>Lumi & Hoya</h1><p>小日子<span class="brand-english"> · a little room for two</span></p></div></div><div class="top-actions"><button id="care-score" aria-expanded="false"><span>🐾</span> <b id="care-value">0</b><small>/100</small><span id="care-delta"></span></button><div id="care-breakdown" hidden><span>Lumi <b id="care-lumi">0</b>/100</span><span>Hoya <b id="care-hoya">0</b>/100</span></div><button id="music" aria-label="開啟全部聲音" aria-pressed="false">♫<span class="sound-dot"></span></button></div></header>
   <section class="dashboard" aria-label="貓咪狀態">
-    <div class="cat-status" role="group" aria-label="兩隻貓咪狀態與選擇">
-      <button class="cat-name" data-cat="lumi" aria-pressed="true">Lumi</button>
-      <label class="status-meter" data-stat="hunger"><span>飽足 <b id="hunger-points"></b></span><meter id="hunger" min="0" max="20"></meter></label>
-      <label class="status-meter" data-stat="mood"><span>心情 <b id="mood-points"></b></span><meter id="mood" min="0" max="20"></meter></label>
-      <label class="status-meter" data-stat="energy"><span>精力 <b id="energy-points"></b></span><meter id="energy" min="0" max="20"></meter></label>
-      <label class="status-meter" data-stat="bond"><span>親密 <b id="bond-points"></b></span><meter id="bond" min="0" max="10"></meter></label>
-      <label class="status-meter" data-stat="cleanliness"><span>潔淨 <b id="cleanliness-points"></b></span><meter id="cleanliness" min="0" max="30"></meter></label>
-      <button class="cat-name" data-cat="hoya" aria-pressed="false">Hoya</button>
-      <label class="status-meter" data-stat="hunger"><span>飽足 <b id="hoya-hunger-points"></b></span><meter id="hoya-hunger" min="0" max="20"></meter></label>
-      <label class="status-meter" data-stat="mood"><span>心情 <b id="hoya-mood-points"></b></span><meter id="hoya-mood" min="0" max="20"></meter></label>
-      <label class="status-meter" data-stat="energy"><span>精力 <b id="hoya-energy-points"></b></span><meter id="hoya-energy" min="0" max="20"></meter></label>
-      <label class="status-meter" data-stat="bond"><span>親密 <b id="hoya-bond-points"></b></span><meter id="hoya-bond" min="0" max="10"></meter></label>
-      <label class="status-meter" data-stat="cleanliness"><span>潔淨 <b id="hoya-cleanliness-points"></b></span><meter id="hoya-cleanliness" min="0" max="30"></meter></label>
+    <div class="cat-status" role="group" aria-label="兩隻貓的狀態，數字依序為 Lumi、Hoya">
+      <div class="cat-names" role="group" aria-label="選擇貓咪查看詳細狀態">
+        <button class="cat-name" data-cat="lumi" aria-pressed="true" aria-expanded="false" aria-controls="cat-detail">Lumi</button>
+        <button class="cat-name" data-cat="hoya" aria-pressed="false" aria-expanded="false" aria-controls="cat-detail">Hoya</button>
+      </div>
+      <div class="status-meter" data-stat="hunger" role="group"><span>飽足</span><span class="status-values" aria-hidden="true"><b id="hunger-points"></b><span>·</span><b id="hoya-hunger-points"></b></span></div>
+      <div class="status-meter" data-stat="mood" role="group"><span>心情</span><span class="status-values" aria-hidden="true"><b id="mood-points"></b><span>·</span><b id="hoya-mood-points"></b></span></div>
+      <div class="status-meter" data-stat="energy" role="group"><span>精力</span><span class="status-values" aria-hidden="true"><b id="energy-points"></b><span>·</span><b id="hoya-energy-points"></b></span></div>
+      <div class="status-meter" data-stat="bond" role="group"><span>親密</span><span class="status-values" aria-hidden="true"><b id="bond-points"></b><span>·</span><b id="hoya-bond-points"></b></span></div>
+      <div class="status-meter" data-stat="cleanliness" role="group"><span>潔淨</span><span class="status-values" aria-hidden="true"><b id="cleanliness-points"></b></span></div>
       <button id="reward-open" class="wallet" aria-label="開啟鈴鐺商店" aria-expanded="false" aria-controls="reward-panel"><span class="bell-icon" aria-hidden="true">🔔</span><b id="bells">40</b></button>
     </div>
+    <aside id="cat-detail" hidden aria-labelledby="cat-detail-name">
+      <div class="cat-detail-heading"><h2 id="cat-detail-name"></h2><button id="cat-detail-close" type="button" aria-label="關閉貓咪詳細狀態">×</button></div>
+      <div class="cat-detail-stats">
+        <label class="status-meter" data-stat="hunger"><span>飽足 <b id="detail-hunger-points"></b></span><meter id="detail-hunger" min="0" max="20"></meter></label>
+        <label class="status-meter" data-stat="mood"><span>心情 <b id="detail-mood-points"></b></span><meter id="detail-mood" min="0" max="20"></meter></label>
+        <label class="status-meter" data-stat="energy"><span>精力 <b id="detail-energy-points"></b></span><meter id="detail-energy" min="0" max="20"></meter></label>
+        <label class="status-meter" data-stat="bond"><span>親密 <b id="detail-bond-points"></b></span><meter id="detail-bond" min="0" max="10"></meter></label>
+        <label class="status-meter" data-stat="water"><span>水量 <b id="detail-water-points"></b></span><meter id="detail-water" min="0" max="15"></meter></label>
+      </div>
+    </aside>
     <aside id="reward-panel" hidden aria-label="鈴鐺商店">
       <div class="shop-heading"><h2>鈴鐺商店</h2><button id="shop-close" aria-label="關閉商店">×</button></div>
       <div class="shop-progress">
@@ -68,6 +74,9 @@
     <canvas id="room" width="320" height="320" aria-label="Lumi 和 Hoya 的像素房間；點貓靠近，滑動摸摸，拖食物或羽毛到地板"></canvas>
     <div class="room-label"><span id="time-label">午後的小房間</span><span id="clock"></span></div>
     <p id="note" role="status" aria-live="polite"></p>
+    <p id="context-hint" hidden></p>
+    <button id="care-alert" hidden></button>
+    <span id="knowledge-clock" aria-hidden="true" hidden></span>
     <p id="storm-prompt" hidden>☔ 點窗簾拉上，貓咪才敢出來</p>
     <button id="back" hidden>← 回到房間</button>
     <div id="life-overlay" aria-label="房間裡的互動">
@@ -81,18 +90,71 @@
     </div>
     <div id="intro"><span class="eyebrow">WELCOME HOME</span><h2>今天，也一起慢慢過。</h2><p>兩隻貓，一個有你的午後。<br>窗邊每天一束小花，點一下看看。</p><button id="start">推開小門 <span>→</span></button><small>戴上耳機，聽聽牠們的小聲呼嚕</small><small id="app-version"></small></div>
   </section>
-  <footer><button id="care-alert" hidden></button><div id="knowledge-ticker" class="knowledge-ticker" hidden><button id="knowledge-open" aria-expanded="false"><span id="knowledge-text"></span></button><button id="knowledge-dismiss">今天不再顯示</button></div><div class="daily-strip"><button id="daily-open">今日三抉擇 <b id="daily-count">0/3</b></button><span id="bell-rate" aria-live="polite"></span></div><div id="life-nav" hidden aria-label="房間日常">
-  <button id="little-open">小插曲 <b id="little-count"></b></button>
-  <button id="visitors-open">訪客圖鑑 <b id="visitors-count"></b></button>
-  <button id="letters-open">小紙條 <b id="letters-count"></b></button>
-</div><p id="hint">點點貓咪，等牠走到你身邊</p><nav aria-label="互動工具"><button id="photo-open" class="photo-open" aria-label="今日剩餘 2 次拍攝"><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M5 8h6l2-3h7l2 3h5v16H5z"/><circle class="line" cx="16" cy="16" r="5"/><path class="line" d="M24 11h1"/></svg><span>拍照</span><small id="photo-quota">今日剩餘：2 次</small></button><button id="food" aria-label="拖曳餵食"><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M3 13q13-5 26 0l-5 12H8z"/><path d="M4 12q12-7 24 0v4q-12 5-24 0z" fill="#c5c3a2"/><path class="line" d="M8 15q8 3 16 0M10 25h12"/></svg><span>餵食</span></button><button id="toy" aria-label="拖曳逗貓"><svg viewBox="0 0 32 28" aria-hidden="true"><path class="line" d="M6 25L23 3M22 5q-13-5-11 10"/><path d="M12 11q-10 0-7 10q10 1 7-10"/></svg><span>逗貓</span></button><button id="scoop" aria-label="拖曳鏟沙"><svg viewBox="0 0 32 28" aria-hidden="true"><path class="line" d="M24 4 17 15"/><path d="M22 1l5 3-3 5-5-3zM5 17l11-4 7 5-4 8-10 1-5-5z"/><path class="line" d="m8 19 3 3m2-5 3 4m2-5 2 3"/></svg><span>鏟沙</span></button><button id="flower-water" aria-label="拖水壺靠近花朵自動出水，移開暫停，放開收起"><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M6 11h15l-2 13H8zM21 13l7-5 2 3-8 6z"/><path class="line" d="M8 11q0-7 7-7t7 7M27 15v3m3-1v2"/></svg><span>澆花</span><small id="flower-status">約 10 分</small></button><button id="night" aria-pressed="false"><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M21 3C4 0 1 23 18 25q10 0 12-9C17 22 12 9 21 3"/></svg><span>晚安燈</span></button></nav></footer>
+  <footer>
+    <div id="room-tools">
+      <div class="room-pills" role="group" aria-label="房間日常">
+        <button id="daily-open" aria-haspopup="dialog" aria-controls="daily-card">三個小決定 <b id="daily-count">0/3</b></button>
+        <div id="life-nav" hidden>
+          <button id="little-open" aria-haspopup="dialog" aria-controls="little-card">小插曲 <b id="little-count"></b></button>
+          <button id="visitors-open" aria-label="訪客" aria-haspopup="dialog" aria-controls="room-dialog">訪客 <b id="visitors-count"></b></button>
+          <button id="letters-open" aria-haspopup="dialog" aria-controls="room-dialog">小紙條 <b id="letters-count"></b></button>
+        </div>
+        <button id="knowledge-open" aria-label="小知識" aria-haspopup="dialog" aria-controls="knowledge-card" hidden>小知識</button>
+        <button id="bell-rate-open" type="button" aria-haspopup="dialog" aria-controls="bell-rate-card" aria-label="滿額">滿額 <b id="bell-rate-count">0/20</b></button>
+      </div>
+      <nav aria-label="互動工具"><button id="photo-open" class="photo-open" aria-label="今日剩餘 2 次拍攝"><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M5 8h6l2-3h7l2 3h5v16H5z"/><circle class="line" cx="16" cy="16" r="5"/><path class="line" d="M24 11h1"/></svg><span>拍照</span><small id="photo-quota">今日剩餘：2 次</small></button><button id="food" aria-label="拖曳餵食"><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M3 13q13-5 26 0l-5 12H8z"/><path d="M4 12q12-7 24 0v4q-12 5-24 0z" fill="#c5c3a2"/><path class="line" d="M8 15q8 3 16 0M10 25h12"/></svg><span>餵食</span></button><button id="toy" aria-label="拖曳逗貓"><svg viewBox="0 0 32 28" aria-hidden="true"><path class="line" d="M6 25L23 3M22 5q-13-5-11 10"/><path d="M12 11q-10 0-7 10q10 1 7-10"/></svg><span>逗貓</span></button><button id="scoop" aria-label="拖曳鏟沙"><svg viewBox="0 0 32 28" aria-hidden="true"><path class="line" d="M24 4 17 15"/><path d="M22 1l5 3-3 5-5-3zM5 17l11-4 7 5-4 8-10 1-5-5z"/><path class="line" d="m8 19 3 3m2-5 3 4m2-5 2 3"/></svg><span>鏟沙</span></button><button id="flower-water" aria-label="拖水壺靠近花朵自動出水，移開暫停，放開收起"><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M6 11h15l-2 13H8zM21 13l7-5 2 3-8 6z"/><path class="line" d="M8 11q0-7 7-7t7 7M27 15v3m3-1v2"/></svg><span>澆花</span><small id="flower-status">約 10 分</small></button><button id="night" aria-pressed="false"><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M21 3C4 0 1 23 18 25q10 0 12-9C17 22 12 9 21 3"/></svg><span>晚安燈</span></button></nav>
+    </div>
+  </footer>
 </main>
-<dialog id="room-dialog" aria-labelledby="room-dialog-title">
-  <div class="dialog-heading"><h2 id="room-dialog-title"></h2><form method="dialog"><button aria-label="關閉">×</button></form></div>
-  <div id="room-dialog-body"></div>
+<dialog id="little-card" class="bottom-sheet" aria-labelledby="little-title">
+  <div class="sheet-heading">
+    <h2 id="little-title">小插曲</h2>
+    <button id="little-minimize" type="button" autofocus aria-label="縮小小插曲">縮小</button>
+    <button id="little-close" type="button" aria-label="關閉小插曲">關閉</button>
+  </div>
+  <div id="little-body" class="sheet-body"></div>
+</dialog>
+<dialog id="daily-card" class="bottom-sheet" aria-labelledby="daily-title">
+  <div class="sheet-heading">
+    <h2 id="daily-title">三個小決定</h2>
+    <span id="daily-progress" class="sheet-progress"></span>
+    <form method="dialog"><button id="daily-close" aria-label="關閉三個小決定">關閉</button></form>
+  </div>
+  <div id="daily-body" class="sheet-body"></div>
+</dialog>
+<dialog id="knowledge-card" class="bottom-sheet" aria-labelledby="knowledge-title">
+  <div class="sheet-heading">
+    <h2 id="knowledge-title">小知識</h2>
+    <form method="dialog"><button id="knowledge-close" aria-label="關閉小知識">關閉</button></form>
+  </div>
+  <div class="sheet-body">
+    <p id="knowledge-text"></p>
+    <button id="knowledge-dismiss" type="button">今天不再顯示</button>
+  </div>
+</dialog>
+<dialog id="bell-rate-card" class="bottom-sheet" aria-labelledby="bell-rate-title">
+  <div class="sheet-heading">
+    <h2 id="bell-rate-title">滿額獎勵</h2>
+    <span id="bell-rate-card-count" class="sheet-progress">0/20</span>
+    <form method="dialog"><button aria-label="關閉滿額獎勵">關閉</button></form>
+  </div>
+  <div class="sheet-body">
+    <p>兩貓合計，前 20 枚給滿額。</p>
+    <ul class="bell-rate-rules">
+      <li>有效摸摸給 <b id="bell-rate-pet"></b> 枚。</li>
+      <li>有效逗貓或玩毛線球，每貓 <b id="bell-rate-play"></b> 枚。</li>
+      <li>超過 20 枚時只給剩餘額度。</li>
+      <li>滿額後，有效互動給 1 枚。</li>
+    </ul>
+    <p>按本地日期重算，其他獎勵另計。</p>
+  </div>
+</dialog>
+<dialog id="room-dialog" class="bottom-sheet" aria-labelledby="room-dialog-title">
+  <div class="sheet-heading"><h2 id="room-dialog-title"></h2><form method="dialog"><button aria-label="關閉">關閉</button></form></div>
+  <div id="room-dialog-body" class="sheet-body"></div>
 </dialog>
 <div id="photo-modal" class="photo-modal" hidden role="dialog" aria-modal="true" aria-labelledby="photo-heading"><section class="photo-modal__panel"><button id="photo-close" class="photo-modal__close" aria-label="關閉拍立得">×</button><h2 id="photo-heading">今日寫真</h2><p class="photo-modal__copy"></p><div class="photo-modal__body"></div><div class="photo-modal__actions"><button id="photo-shutter">按下快門</button><button id="photo-album">看看相簿</button></div></section></div><div id="photo-flash" class="photo-flash" aria-hidden="true"></div>
-<script src="engine.js?v=0.2.0-Phase2-dev.2"></script><script src="knowledge.js?v=0.2.0-Phase2-dev.2"></script><script src="wonders.js?v=0.2.0-Phase2-dev.2"></script><script src="polaroid.js?v=0.2.0-Phase2-dev.2"></script><script src="cat-poses.js?v=0.2.0-Phase2-dev.2"></script><script src="alive.js?v=0.2.0-Phase2-dev.2"></script><script src="alive-ui.js?v=0.2.0-Phase2-dev.2"></script><script src="game.js?v=0.2.0-Phase2-dev.2"></script>
+<script src="engine.js?v=0.2.0-Phase2-dev.2"></script><script src="knowledge.js?v=0.2.0-Phase2-dev.2"></script><script src="wonders.js?v=0.2.0-Phase2-dev.2"></script><script src="polaroid.js?v=0.2.0-Phase2-dev.2"></script><script src="cat-poses.js?v=0.2.0-Phase2-dev.2"></script><script src="alive.js?v=0.2.0-Phase2-dev.2-compact.1"></script><script src="alive-ui.js?v=0.2.0-Phase2-dev.2-compact.1"></script><script src="game.js?v=0.2.0-Phase2-dev.2-compact.2"></script>
 </body>
 </html>
 
