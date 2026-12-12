@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="style.css?v=0.2.0-Phase2-dev.2-compact.1">
   <link rel="stylesheet" href="polaroid.css?v=0.2.0-Phase2-dev.2">
   <link rel="stylesheet" href="alive.css?v=0.2.0-Phase2-dev.2-compact.1">
-  <link rel="stylesheet" href="readability.css?v=0.2.0-Phase9-test.1">
+  <link rel="stylesheet" href="readability.css?v=0.2.0-Phase9-test.2">
 </head>
 <body>
 <input id="ios-haptic" type="checkbox" switch tabindex="-1" aria-hidden="true" style="position:fixed;left:-20px;top:-20px;width:1px;height:1px;opacity:.001;pointer-events:none">
@@ -74,6 +74,7 @@
     <canvas id="room" width="320" height="320" aria-label="Lumi 和 Hoya 的像素房間；點貓靠近，滑動摸摸，拖食物或羽毛到地板"></canvas>
     <div class="room-label"><span id="time-label">午後的小房間</span><span id="clock"></span></div>
     <button id="floating-treat" hidden></button>
+    <button id="serve-treat" hidden>直接餵食</button>
     <button id="cancel-treat" hidden>取消並退款</button>
     <p id="note" role="status" aria-live="polite"></p>
     <p id="context-hint" hidden></p>
@@ -156,7 +157,7 @@
   <div id="room-dialog-body" class="sheet-body"></div>
 </dialog>
 <div id="photo-modal" class="photo-modal" hidden role="dialog" aria-modal="true" aria-labelledby="photo-heading"><section class="photo-modal__panel"><button id="photo-close" class="photo-modal__close" aria-label="關閉拍立得">×</button><h2 id="photo-heading">今日寫真</h2><p class="photo-modal__copy"></p><div class="photo-modal__body"></div><div class="photo-modal__actions"><button id="photo-shutter">按下快門</button><button id="photo-album">看看相簿</button></div></section></div><div id="photo-flash" class="photo-flash" aria-hidden="true"></div>
-<script src="engine.js?v=0.2.0-Phase9-test.1"></script><script src="knowledge.js?v=0.2.0-Phase2-dev.2"></script><script src="wonders.js?v=0.2.0-Phase2-dev.2"></script><script src="polaroid.js?v=0.2.0-Phase2-dev.2"></script><script src="cat-poses.js?v=0.2.0-Phase2-dev.2"></script><script src="alive.js?v=0.2.0-Phase9-test.1"></script><script src="alive-ui.js?v=0.2.0-Phase9-test.1"></script><script src="game.js?v=0.2.0-Phase9-test.1"></script>
+<script src="engine.js?v=0.2.0-Phase9-test.2"></script><script src="knowledge.js?v=0.2.0-Phase2-dev.2"></script><script src="wonders.js?v=0.2.0-Phase2-dev.2"></script><script src="polaroid.js?v=0.2.0-Phase2-dev.2"></script><script src="cat-poses.js?v=0.2.0-Phase2-dev.2"></script><script src="alive.js?v=0.2.0-Phase9-test.2"></script><script src="alive-ui.js?v=0.2.0-Phase9-test.2"></script><script src="game.js?v=0.2.0-Phase9-test.2"></script>
 </body>
 </html>
 

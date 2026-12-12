@@ -298,7 +298,9 @@ footer nav small,footer nav .photo-open small,#flower-status {
 
 #reward-panel .shop-grid button { touch-action: pan-y; }
 #reward-panel [aria-pressed="false"][data-owned="true"] { background: #f5edde; color: #584b40; }
-#floating-treat, #cancel-treat {
+html.placing-treat, html.placing-treat body { overscroll-behavior-y: none; }
+.placing-treat .cat-bubble { pointer-events: none; }
+#floating-treat, #cancel-treat, #serve-treat {
  position: absolute;
  z-index: 8;
  background: #fff9ee;
@@ -311,12 +313,16 @@ footer nav small,footer nav .photo-open small,#flower-status {
  transform: translate(-50%, -50%);
  border-radius: 50%;
  font-size: 26px;
+ -webkit-touch-callout: none;
+ -webkit-user-select: none;
+ user-select: none;
  touch-action: none;
 }
-#cancel-treat {
- right: 8px;
+#serve-treat, #cancel-treat {
  bottom: 8px;
  padding: 6px 12px;
  border-radius: 12px;
  font-size: 14px;
 }
+#cancel-treat { right: 8px; }
+#serve-treat { left: 8px; background: #53674a; color: white; }

@@ -1159,7 +1159,8 @@ function openPaintingPanel(){closeRewardPanel();renderPaintingPanel();$('paintin
 const floatingTreat=$('floating-treat'),cancelTreat=$('cancel-treat');
 function showTreat(){
  const kind=world.pendingTreat;
- floatingTreat.hidden=cancelTreat.hidden=!kind;
+ floatingTreat.hidden=cancelTreat.hidden=$('serve-treat').hidden=!kind;
+ document.documentElement.classList.toggle('placing-treat',!!kind);
  floatingTreat.style.left=floatingTreat.style.top='50%';
  if(kind){
   floatingTreat.textContent=productIcons[kind];
@@ -1172,7 +1173,7 @@ for(const button of treatButtons){
   confirmPurchase(item.name,item.price,`一起享用的貓心情 +${item.mood}`,()=>{
    if(!world.reserveTreat(kind))return false;
    showTreat();
-   notify('點貓餵食，或把點心拖到貓附近。');
+   notify('點貓或按「直接餵食」，也可以拖動點心。');
    return true;
   });
  };
@@ -1189,13 +1190,25 @@ function offerTreat(event,nearby){
   const feet=pose.y-(pose.z||0)-(pose.lift||0);
   return !world.careBlocked(cat)&&(hit(pose,point)||nearby&&Math.hypot(point.x-pose.x,point.y-feet+18)<42);
  });
- if(!found){notify('請把點心拖到貓附近。');return;}
+ if(!found){notify('可直接點貓，或按「直接餵食」。');return;}
+ feedPendingTreat();
+}
+function feedPendingTreat(){
+ if(!world.pendingTreat)return;
  if(!world.serveTreat()){notify('請稍後再餵食。');return;}
  showTreat();save();hud();
 }
 canvas.addEventListener('pointerup',event=>offerTreat(event,false));
+$('serve-treat').onclick=feedPendingTreat;
+// Prevent the web view from scrolling when a drag starts on the treat.
+for(const type of ['touchstart','touchmove']){
+ floatingTreat.addEventListener(type,event=>{
+  if(event.cancelable)event.preventDefault();
+ },{passive:false});
+}
 floatingTreat.onpointerdown=event=>{
  if(!event.isPrimary)return;
+ event.preventDefault();
  floatingTreat.setPointerCapture(event.pointerId);
 };
 floatingTreat.onpointermove=event=>{
