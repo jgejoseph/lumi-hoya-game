@@ -367,6 +367,7 @@ class LifeRoom {
   const result=this.life.answerVisitor();
   if(!result)return;
   // Keep drawing the same visit after recording the answer and clearing its model state.
+  this.ui.haptic('visitor',9);
   this.visitorReaction={...result,symbol,startedAt:this.time};
   this.dialogMode='visitor-reaction';
   this.ui.body.replaceChildren();
