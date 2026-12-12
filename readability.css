@@ -193,6 +193,37 @@ dialog.bottom-sheet {
 }
 .footer-card-choice:active { background: #dce8d5; }
 .sheet-body details p { margin-block: 3px; }
+#daily-card[data-close-up] {
+  margin-bottom: max(4px,env(safe-area-inset-bottom));
+  animation: daily-close-up-enter .18s ease-out;
+}
+#daily-card[data-close-up] .sheet-heading { display: none; }
+#daily-card[data-close-up] .sheet-body { padding: 3px 9px; }
+.daily-close-up {
+  display: grid;
+  grid-template-columns: 64px 22px minmax(0,1fr);
+  align-items: center;
+  gap: 7px;
+  min-height: 64px;
+}
+.daily-close-up canvas {
+  width: 64px;
+  height: 61px;
+  image-rendering: pixelated;
+}
+.daily-close-up-symbol {
+  color: #866741;
+  font-size: 1.125rem;
+  text-align: center;
+}
+.daily-close-up p { margin: 0; font-weight: 650; }
+@keyframes daily-close-up-enter {
+  from { transform: translateY(8px); }
+  to { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #daily-card[data-close-up] { animation: none; }
+}
 .daily-complete { display: flex; align-items: center; justify-content: space-between; }
 .daily-portrait { width: 64px; height: auto; }
 .sheet-body .daily-reward { margin-top: 4px; color: #46593e; }
