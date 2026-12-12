@@ -99,7 +99,7 @@ class LifeRoom {
   if(this.time>=life.nextPair&&!life.pair&&this.canStagePair()&&!roomPanelOpen){
    world.endSocial();
    const pair=life.startPair(this.time);
-   this.ui.byId('pair-caption').textContent=pair.item.start;
+   this.ui.byId('pair-caption').textContent=MyCats.text(pair.item.start);
    this.ui.save();
   }
   if(life.visitor&&this.dialogMode!=='visitor'&&(this.time>=life.visitor.until||world.wolf||world.storm?.curtainClosed||world.isGoodnightMode))life.visitor=null;
@@ -264,8 +264,8 @@ class LifeRoom {
    if(button.hidden)continue;
    if(button.dataset.line!==speech.text){
     button.dataset.line=speech.text;
-    button.replaceChildren(this.ui.text('strong',NAMES[c.id]),document.createTextNode(speech.text));
-    button.setAttribute('aria-label',NAMES[c.id]+'：'+speech.text+'　點一下回應');
+    button.replaceChildren(this.ui.text('strong',NAMES[c.id]),document.createTextNode(MyCats.text(speech.text)));
+    button.setAttribute('aria-label',MyCats.text(NAMES[c.id]+'：'+speech.text)+'　點一下回應');
    }
    const x=separate?width*(index===0?.25:.75):p.x,margin=button.offsetWidth/2+2;
    button.style.left=Math.round(between(x,margin,width-margin))+'px';
@@ -394,7 +394,7 @@ class LifeRoom {
    const date=text('time',entry.date.slice(5).replace('-','/'));
    date.dateTime=entry.date;
    const byline=text('small','');
-   byline.append(date,document.createTextNode(' '+NAMES[id]));
+   byline.append(date,document.createTextNode(' '+MyCats.name(id)));
    card.append(byline,text('p',content));entry.unread=false;
    return card;
   }):[text('p','離線滿 2 小時後會收到紙條。')];
