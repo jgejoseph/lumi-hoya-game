@@ -29,13 +29,46 @@ const geckoPath=[[276,146],[250,145],[235,132],[235,96],[229,75],[223,45],[218,2
 const paintingNames=['莫內・睡蓮','星夜','梵谷自畫像','戴珍珠耳環的少女','吶喊','神奈川沖浪裏','雪國女王風格','長髮塔樓公主風格','海島冒險少女風格','蒙眼術師風格','Lumi','Hoya'];
 const PAINTING_PRICE=5;
 const SEASONAL_BED_RENT=60, SEASONAL_BED_PERMANENT=250, SEASONAL_BED_DURATION=7*DAY_MS;
-function christmasSeason(now=Date.now()){
- const date=new Date(now);
- return date.getMonth()===11&&date.getDate()>=18&&date.getDate()<=26;
+const lunarCalendar=new Intl.DateTimeFormat('en-US-u-ca-chinese',{month:'numeric',day:'numeric',timeZone:'UTC'});
+// Some ICU releases place 2027 New Year one day late. HKO calendar T2027e:
+// https://www.hko.gov.hk/en/gts/time/calendar/text/files/T2027e.txt
+const lunarNewYears=new Map([[2027,Date.UTC(2027,1,6)]]);
+function lunarNewYear(year){
+ if(!lunarNewYears.has(year)){
+  // Convert civil dates at UTC midnight, independent of the player's UTC offset.
+  for(let day=Date.UTC(year,0,20);day<=Date.UTC(year,1,21);day+=86400000){
+   const parts=lunarCalendar.formatToParts(day);
+   if(['month','day'].every(type=>parts.some(p=>p.type===type&&p.value==='1'))){
+    lunarNewYears.set(year,day);
+    break;
+   }
+  }
+ }
+ return lunarNewYears.get(year);
+}
+function festivalAt(now=Date.now()){
+ const date=new Date(now),year=date.getFullYear(),month=date.getMonth(),day=date.getDate();
+ if(month===11&&day>=18&&day<=26)return 'christmas';
+ if((month===9&&day>=24)||(month===10&&day===1))return 'halloween';
+ if(month<=1){
+  const offset=(Date.UTC(year,month,day)-lunarNewYear(year))/86400000;
+  // New Year's Eve is day -1, the seventh day is +6.
+  if(offset>=-8&&offset<=6)return 'lunar';
+ }
+ return null;
 }
 const COLLECTIONS={
- christmasTree:{name:'聖誕樹',price:350,festival:true,copy:'兩隻貓都有小聖誕帽了。'},
- stocking:{name:'聖誕襪',price:200,festival:true,copy:'窗邊多了一隻小紅襪。'},
+ pumpkins:{name:'南瓜燈與掛飾',festival:'halloween',free:true},
+ pumpkinHat:{name:'小南瓜帽',festival:'halloween',price:200,copy:'兩頂小帽子，像兩顆圓南瓜。'},
+ doorway:{name:'門口春聯與燈籠',festival:'lunar',free:true},
+ crackers:{name:'窗邊紙鞭炮',festival:'lunar',free:true},
+ scarf:{name:'小紅圍巾',festival:'lunar',free:true},
+ couplets:{name:'春聯套組',festival:'lunar',price:200,copy:'窗框貼上了新春聯。'},
+ lanterns:{name:'紅燈籠',festival:'lunar',price:200,copy:'窗邊亮起兩盞燈。'},
+ lunarSet:{name:'春聯＋紅燈籠',festival:'lunar',price:350,bundle:['couplets','lanterns'],copy:'窗邊添了年味。'},
+ snow:{name:'窗邊飄雪',festival:'christmas',free:true},
+ christmasTree:{name:'聖誕樹',price:350,festival:'christmas',copy:'兩隻貓都有小聖誕帽了。'},
+ stocking:{name:'聖誕襪',price:200,festival:'christmas',copy:'窗邊多了一隻小紅襪。'},
  tree:{name:'木製貓爬架',price:200,copy:'Lumi 會沿著木桿爬上去。'},
  bed:{name:'永久季節睡墊',price:SEASONAL_BED_PERMANENT,copy:'兩隻貓的床都有新花色。'},
  hammock:{name:'窗邊吊床',price:350,copy:'Hoya 會在窗下打盹。'},
@@ -399,13 +432,15 @@ class World{
   this.emit('note',mode==='permanent'?'新睡墊鋪好了。Lumi 和 Hoya 有自己的位置了。':'季節睡墊鋪好了，可以睡七天。');
   return true;
  }
- ownsCollection(id){return id==='bed'?this.seasonalBed.mode==='permanent':this.collection[id]===true;}
+ ownsCollection(id){if(COLLECTIONS[id]?.free)return true;return id==='bed'?this.seasonalBed.mode==='permanent':this.collection[id]===true;}
  purchaseCollection(id,now=Date.now()){
   if(id==='bed')return this.purchaseSeasonalBed('permanent',now);
   const item=Object.hasOwn(COLLECTIONS,id)&&COLLECTIONS[id];
-  if(!item||(item.festival&&!christmasSeason(now))||this.ownsCollection(id)||this.bells<item.price)return false;
+  if(!item||(item.festival&&item.festival!==festivalAt(now))||this.ownsCollection(id)||this.bells<item.price)return false;
+  const ids=item.bundle||[id];
+  if(ids.some(key=>this.ownsCollection(key)))return false;
   this.bells-=item.price;
-  this.collection[id]=true;
+  for(const key of ids)this.collection[key]=true;
   if(!item.festival){this.nextFurnitureVisit=0;this.furnitureRequested=id;}
   this.emit('note',`${item.name} 已放進房間。 ${item.copy}`);
   return true;
@@ -957,7 +992,7 @@ else if(['curious-radio','curious-picture','curious-lamp'].includes(goal)){c.fac
  toilet(c,dt){if(c.litterSpillPending){c.sleeping=false;c.toiletCommitted=true;if(c.state!=='litter-kick')this.set(c,'litter-kick',1.15);if(c.timer<=0){this.finishPendingLitterSpill(c);c.toiletCommitted=false;this.target(c,this.litter.x-36,266,'wander');}return true;}if(c.toiletNeed<100){c.toiletCommitted=false;return false;}if((c.toiletDelayRemaining||0)>0&&!c.mealToiletWasUrgent)return false;if(c.mealCareStart!=null&&!c.mealToiletWasUrgent)return false;if(this.interacting&&!(this.rewardFood&&c.toiletCommitted))return false;if(c.sleeping){c.sleeping=false;c.napUntil=0;this.set(c,'sit',0);}c.toiletCommitted=true;if(this.poops>=8){const x=this.litter.x+(c.id==='lumi'?-26:-8),y=this.litter.y-18;if(Math.hypot(c.x-x,c.y-y)>2){this.setRunningVisitor(c,x,y,dt,defs[c.id].speed);c.goal='litter-wait';}else if(c.state!=='litter-wait')this.set(c,'litter-wait');return true;}if(c.level){this.target(c,this.litter.x,this.litter.y,'toilet');return true;}if(this.cats.some(v=>v!==c&&['toilet','litter-kick'].includes(v.state)))return true;if(Math.hypot(c.x-this.litter.x,c.y-this.litter.y)>2){this.setRunningVisitor(c,this.litter.x,this.litter.y,dt,defs[c.id].speed);return true;}if(c.state!=='toilet'){this.set(c,'toilet',3);this.emit('note',defs[c.id].name+' 想上廁所，跑去貓砂盆。');}if(c.timer<=0){c.toiletNeed=clamp(c.toiletNeed-100);c.toiletCommitted=false;this.poops=Math.min(8,this.poops+1);if(this.litterDebug)console.log('[TOILET] completed');const spillRoll=this.random(),spills=spillRoll<this.litterSpillChance&&!this.messyObjects.litter;this.traceLitter('roll = '+spillRoll.toFixed(4));this.traceLitter('spillTriggered = '+spills);if(c.queuedToilet){c.queuedToilet=false;c.poopQueue=Math.max(0,c.poopQueue-1);if(c.poopQueue>0)this.schedulePoop(c);}if(spills){c.litterSpillPending=true;c.litterParticlesLogged=false;this.set(c,'litter-kick',1.15);this.traceLitter('animationStarted');this.emit('note',defs[c.id].name+' 埋砂時多撥了幾下…');}else this.target(c,this.litter.x-36,266,'wander');}return true;}
  snapshot(){const cats={};for(const c of this.cats){cats[c.id]={lastEffectiveInteractionAt:c.lastEffectiveInteractionAt,bondLastProcessedAt:c.bondLastProcessedAt,bondDecayApplied:c.bondDecayApplied,effectiveInteractionSerial:c.effectiveInteractionSerial||0,effectiveInteractionIds:{...c.effectiveInteractionIds},mealInteractionId:c.mealInteractionId,playInteractionId:c.playInteractionId,litterSpillPending:!!c.litterSpillPending,toiletNeed:Math.round(c.toiletNeed),poopQueue:Math.max(0,Math.floor(c.poopQueue||0)),poopTimer:Math.max(0,c.poopTimer||0),queuedToilet:!!c.queuedToilet,timeBuckets:{...c.timeBuckets},sleeping:c.sleeping,interrupts:c.interrupts,petBlockedUntil:c.petBlockedUntil||0,companionDay:c.companionDay||'',playPhase:c.playPhase||null,playRestUntil:c.playRestUntil||0,playEffectiveSeconds:c.playEffectiveSeconds||0,playWarmup:c.playWarmup||0,playTiredSeconds:c.playTiredSeconds||0,playEnergyAwards:c.playEnergyAwards||0,playMoodAwarded:!!c.playMoodAwarded,playActionId:c.playActionId||null,wandHungerSeconds:Math.max(0,c.wandHungerSeconds||0),mealHungerGain:c.mealHungerGain||0,mealCareStart:Number.isFinite(c.mealCareStart)?Math.round(c.mealCareStart):null,mealToiletWasUrgent:!!c.mealToiletWasUrgent,toiletDelayRemaining:Math.round(c.toiletDelayRemaining||0),foodAccumulator:c.foodAccumulator||0,toiletFoodAccumulator:c.toiletFoodAccumulator||0};for(const key of formalStats)cats[c.id][key]=Math.round(c[key]);cats[c.id].sleepiness=c.sleepiness;cats[c.id].anger=Math.round(c.anger);}return {version:8,stowed:{...this.stowed},pendingTreat:this.pendingTreat,collection:{...this.collection},dailyChoices:{...this.dailyChoices,answers:[...(this.dailyChoices.answers||[])]},careHistory:{...this.careHistory},flowerCare:{...this.flowerCare,waterings:[...this.flowerCare.waterings]},health:{clock:this.healthClock,lastIllnessAt:this.lastIllnessAt,lastPatient:this.lastPatient,cats:Object.fromEntries(this.cats.map(c=>[c.id,{...c.health,hospital:c.health.hospital?{...c.health.hospital}:null}]))},lastStatProcessedAt:this.lastStatProcessedAt||0,activeWaterInterval:30,poops:this.poops,paintingIndex:this.paintingIndex,messyObjects:{...this.messyObjects},lastChaosEvaluationAt:this.lastChaosEvaluationAt,plantKnocked:this.plantKnocked,lampKnocked:this.lampKnocked,lastThreat:this.lastThreat,water:Math.round(this.water),savedAt:Date.now(),foods:this.foods.map(b=>({...b})),isGoodnightMode:this.isGoodnightMode,manualNight:this.isGoodnightMode,nightRewardDay:this.nightRewardDay||'',lightsOffAt:this.lightsOffAt||0,selected:this.selected,bells:this.bells,dailyBellRewards:{...this.dailyBellRewards,fullStats:{...this.dailyBellRewards.fullStats}},seasonalBed:{...this.seasonalBed},seasonalBedDaily:{...this.seasonalBedDaily},cats};}
 }
-root.CatRoom={christmasSeason,FLOWER_RULES,HEALTH_RULES,OFFLINE_RULES,bondDecaySteps,World,defs,clamp,platforms,APP_VERSION,ACTIONS,LITTER_SPILL_CHANCE,REWARD_FOODS,paintingNames,PAINTING_PRICE,SEASONAL_BED_RENT,SEASONAL_BED_PERMANENT,SEASONAL_BED_DURATION,COLLECTIONS,CARE_STEPS,seasonalBedTypeAt,getCleanlinessFromPoops,THREAT_EFFECTS,windowApproachPoint,windowJumpPoint,windowPerchLeft,windowPerchRight};if(typeof module!=='undefined')module.exports=root.CatRoom;
+root.CatRoom={festivalAt,FLOWER_RULES,HEALTH_RULES,OFFLINE_RULES,bondDecaySteps,World,defs,clamp,platforms,APP_VERSION,ACTIONS,LITTER_SPILL_CHANCE,REWARD_FOODS,paintingNames,PAINTING_PRICE,SEASONAL_BED_RENT,SEASONAL_BED_PERMANENT,SEASONAL_BED_DURATION,COLLECTIONS,CARE_STEPS,seasonalBedTypeAt,getCleanlinessFromPoops,THREAT_EFFECTS,windowApproachPoint,windowJumpPoint,windowPerchLeft,windowPerchRight};if(typeof module!=='undefined')module.exports=root.CatRoom;
 })(typeof window==='undefined'?globalThis:window);
 
 

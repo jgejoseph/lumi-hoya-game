@@ -210,7 +210,52 @@ function drawLifeWindow(t){
  }
  g.restore();
 }
-let festiveTree=false;
+let festiveTree=false,pumpkinHat=false,redScarf=false;
+function pumpkin(x,y,lit=false){
+ g.save();g.translate(x,y);
+ rect(-1,-10,3,5,'#647244');
+ oval(0,0,10,7,'#bd673a');
+ for(const dx of [-5,5])oval(dx,0,4,6,'#e58b42');
+ oval(0,0,4,7,'#f3a650');
+ if(lit){
+  for(const dx of [-4,4])rect(dx,-2,2,2,'#fff2a1');
+  line(-2,2,0,3,'#fff2a1');line(0,3,3,2,'#fff2a1');
+ }
+ g.restore();
+}
+function lantern(x,y){
+ line(x,y-15,x,y+14,'#ce9342',2);
+ oval(x,y,9,9,'#ad4235');oval(x,y,6,9,'#e36342');
+ rect(x-1,y-7,2,14,'#f59b52');
+ for(const dy of [-10,8])rect(x-4,y+dy,9,3,'#e9b95c');
+}
+function couplet(x,y,words){
+ rect(x-5,y,11,40,'#b84234');
+ [...words].forEach((word,i)=>label(word,x,y+9+i*10,'#ffe094',9));
+}
+function drawNewYear(){
+ if(world.displayed('doorway')){
+  const x=Math.min(237,view.right-18);
+  rect(x-15,120,31,74,'#ab8562');rect(x-12,123,25,71,'#d4af80');
+  oval(x+8,166,2,2,'#876345');
+  couplet(x-13,137,'春來福到');lantern(x,124);
+ }
+ if(world.displayed('crackers')){
+  line(67,28,67,58,'#c48b36');
+  for(let i=0;i<5;i++){
+   const x=i%2?62:68,y=33+i*5;
+   rect(x,y,4,8,'#bb4736');rect(x,y+5,4,2,'#f6c96a');
+  }
+ }
+ if(world.displayed('couplets')){
+  couplet(15,69,'花開富貴');couplet(119,69,'歲歲平安');
+  rect(45,16,44,12,'#b84234');label('新春如意',67,26,'#ffe094',9);
+ }
+ if(world.displayed('lanterns')){
+  lantern(30,44);lantern(104,44);
+ }
+}
+
 function drawWindowSnow(t){
  g.save();
  g.beginPath();g.rect(20,29,94,113);g.clip();
@@ -258,7 +303,9 @@ function drawChristmasHat(x,y){
  g.restore();
 }
 function room(t){
- const christmas=CatRoom.christmasSeason();
+ const festival=CatRoom.festivalAt(),christmas=festival==='christmas';
+ pumpkinHat=festival==='halloween'&&world.displayed('pumpkinHat');
+ redScarf=festival==='lunar'&&world.displayed('scarf');
  festiveTree=christmas&&world.displayed('christmasTree');
  $('storm-prompt').hidden=!(world.storm?.thunderStarted&&!world.storm.curtainClosed&&!world.storm.ending);
  rect(view.left,view.top,view.width,view.height,'#eadbc0');rect(view.left,view.top,view.width,191-view.top,'#e9ddc5');rect(view.left,view.top,view.width,5,'#d5c3a4');
@@ -286,7 +333,7 @@ function room(t){
   oval(67,138,15,8,'#708e6b');oval(87,136,17,11,'#5f7d60');oval(105,138,13,9,'#698766');
   oval(48,117,8,5,'#afc398');oval(94,108,7,4,'#8fa983');rect(20,139,94,3,'#78936f');g.restore();
  }
- if(christmas)drawWindowSnow(t);
+ if(christmas&&world.displayed('snow'))drawWindowSnow(t);
  wonders.drawWindow(g,world);drawPlane();drawBird();drawVisitors();drawLifeWindow(t);
  const flash=storm&&!storm.ending?(Math.max(0,1-storm.flashAge/.2)*.7+Math.max(0,1-Math.abs(storm.flashAge-.3)/.16)*.24)*stormFade*1.4:0;
  if(storm){g.save();g.beginPath();g.rect(20,29,94,113);g.clip();g.globalAlpha=stormFade*.38;rect(20,29,94,113,'#354a5b');g.globalAlpha=stormFade;for(let i=0;i<28;i++){const x=22+(i*37%91),y=29+((i*53+t*48)%119);line(x,y,x-2,y+7,world.outdoorNight?'#a3bbc6':'#829faa');}if(flash&&!storm.curtainClosed){g.globalAlpha=flash*.38;rect(20,29,94,113,'#f7f2dd');}g.restore();}
@@ -319,6 +366,14 @@ function room(t){
  drawRoomCollection(t);
  if(christmas&&world.displayed('stocking'))drawStocking();
  if(festiveTree)drawChristmasTree();
+ if(festival==='halloween'&&world.displayed('pumpkins')){
+  pumpkin(36,136,true);
+  for(const x of [34,64,94]){
+   line(x,28,x,41,'#957449');
+   g.save();g.translate(x,43);g.scale(.65,.65);pumpkin(0,0);g.restore();
+  }
+ }
+ if(festival==='lunar')drawNewYear();
  label('L',112,221,'#8b896d',4);label('H',192,221,'#8b896d',4);
 }
 function drawFountain(){
@@ -554,7 +609,13 @@ function drawCat(c,t){
   oval(-7,4,2,2,'#d99e91');oval(7,4,2,2,'#d99e91');rect(8,2,2,2,'#fff9d5');
  }
  line(-9,4,-16,3,'#f8e9cc');line(-9,6,-15,7,'#f8e9cc');line(9,4,16,3,'#f8e9cc');line(9,6,15,7,'#f8e9cc');
- if(festiveTree&&g.canvas===canvas)drawChristmasHat(0,-11);
+ if(g.canvas===canvas){
+  if(festiveTree)drawChristmasHat(0,-11);
+  if(pumpkinHat)pumpkin(0,-14);
+  if(redScarf){
+   rect(-9,9,19,4,'#bb4237');rect(4,11,5,8,'#a73330');rect(4,17,5,2,'#ebba62');
+  }
+ }
  if(c.petGlow>0){rect(-10,3,3,2,'#d89e8d');rect(8,3,3,2,'#d89e8d');}g.restore();wonders.drawPaw(g,c,p);g.restore();if(litterKick){const progress=clamp(c.age/1.15,0,1);for(let i=0;i<5;i++){const phase=clamp(progress*1.35-i*.08,0,1),x=c.x-12-phase*(12+i*4),y=feet-3-Math.sin(phase*Math.PI)*(5+i%3*3)+phase*12;oval(x,y+1,2+(i===0),2,'#957954');oval(x,y,2+(i===0),1,'#f2d69a');}if(world.litterDebug&&!c.litterParticlesLogged){world.traceLitter('particlesStarted');c.litterParticlesLogged=true;}}
  if(c.state==='furniture-hammock')label('z z',c.x+17,feet-20-Math.sin(t*2)*2,'#657b6e',8);
  if(c.sleeping){label('z'.repeat(2+Math.floor(t%3)),c.x+17,feet-20-Math.sin(t*2)*2,'#8e927c',7);drawDream(c,feet);const seasonal=world.seasonalBedStatus();if(seasonal.active&&world.isCatOnOwnBed(c)){if(seasonal.type==='cool'){const drift=Math.sin(t*1.8);snowflake(c.x-21+drift,feet-30-drift*2,4,'#4f91ad');snowflake(c.x-30-drift*2,feet-20-Math.sin(t*1.4)*2,2,'#72aec2');snowflake(c.x+24+drift*2,feet-31-Math.sin(t*1.6+1)*2,2,'#72aec2');}else label('♨',c.x-18,feet-24-Math.sin(t*1.8)*2,'#b45f47',9);}}
@@ -831,7 +892,7 @@ $('bell-rate-open').onclick=()=>setFooterCard('bell-rate',true);
 $('bell-rate-pet').textContent=CatRoom.ACTIONS.PET_BELLS.bells;
 $('bell-rate-play').textContent=CatRoom.ACTIONS.PLAY_WAND.bells;
 const collectionEntries=Object.entries(COLLECTIONS).filter(([,item])=>!item.festival);
-const productIcons={christmasTree:'🎄',stocking:'🧦',tree:'▥',bed:'▤',hammock:'⌣',projector:'✦',photos:'▧',fish:'🐟',can:'🥫',catnip:'🌿',silvervine:'🍃',fishOil:'💧',freezeDried:'🍖',dental:'🦷'};
+const productIcons={pumpkins:'🎃',pumpkinHat:'🎃',scarf:'🧣',doorway:'福',crackers:'🧨',couplets:'春',lanterns:'🏮',lunarSet:'福',snow:'❄',christmasTree:'🎄',stocking:'🧦',tree:'▥',bed:'▤',hammock:'⌣',projector:'✦',photos:'▧',fish:'🐟',can:'🥫',catnip:'🌿',silvervine:'🍃',fishOil:'💧',freezeDried:'🍖',dental:'🦷'};
 function productButton(id,name,price){
  const button=actionButton('',null),info=makeText('span',name),status=makeText('small',`${price} 枚鈴鐺`);
  const icon=makeText('i',productIcons[id]);
@@ -873,7 +934,9 @@ function shopHud(){
  $('reward-open').setAttribute('aria-label',`開啟鈴鐺商店，目前 ${world.bells} 枚`);
  $('daily-open').disabled=!started;
  if($('reward-panel').hidden)return;
- $('festival-title').hidden=$('festival-items').hidden=!CatRoom.christmasSeason();
+ const festival=CatRoom.festivalAt();
+ $('festival-title').hidden=$('festival-items').hidden=!festival;
+ if(festival)$('festival-title').textContent={christmas:'聖誕收藏 · 每年 12/18–26',halloween:'萬聖節收藏 · 10/24–11/1',lunar:'新春收藏 · 除夕前七天至初七'}[festival];
  const count=collectionEntries.filter(([id])=>world.ownsCollection(id)).length;
  const next=collectionEntries.find(([id])=>!world.ownsCollection(id));
  $('collection-count').textContent=`${count}/${collectionEntries.length}`;
@@ -881,10 +944,11 @@ function shopHud(){
  $('collection-next').textContent=next?`下一個　${next[1].name} · ${world.bells>=next[1].price?'可以入手':`還差 ${next[1].price-world.bells} 枚鈴鐺`}`:'永久收藏已集齊';
  collectionButtons.forEach(button=>{
   const id=button.dataset.collection,item=COLLECTIONS[id],owned=world.ownsCollection(id);
+  button.hidden=!!item.festival&&(item.festival!==festival||!!item.bundle?.some(key=>world.ownsCollection(key)));
   button.disabled=!owned&&world.bells<item.price;
   button.dataset.owned=String(owned);
   if(owned)button.setAttribute('aria-pressed',String(world.displayed(id)));
-  button.querySelector('small').textContent=owned?(world.displayed(id)?'使用中 · 收起':'已收起 · 使用'):`${item.price} 枚鈴鐺`;
+  button.querySelector('small').textContent=owned?(item.free?'免費 · ':'')+(world.displayed(id)?'使用中 · 收起':'已收起 · 使用'):`${item.price} 枚鈴鐺`;
  });
  const bed=world.seasonalBedStatus(),remaining=Math.ceil((bed.expiresAt-Date.now())/86400000);
  $('bed-rental').disabled=bed.mode==='permanent'||(bed.mode!=='rental'&&world.bells<SEASONAL_BED_RENT);
