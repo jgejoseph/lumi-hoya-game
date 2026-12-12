@@ -1,7 +1,8 @@
 /* Canvas artwork is drawn locally; no photos, fonts, libraries or network assets. */
 (()=>{
 'use strict';
-const {World,defs,clamp,platforms,APP_VERSION,REWARD_FOODS,paintingNames,PAINTING_PRICE,SEASONAL_BED_PRICE,HEALTH_RULES}=CatRoom,$=id=>document.getElementById(id),canvas=$('room'),g=canvas.getContext('2d',{alpha:false});
+const {World,defs,clamp,platforms,APP_VERSION,REWARD_FOODS,paintingNames,PAINTING_PRICE,SEASONAL_BED_RENT,COLLECTIONS,CARE_STEPS,HEALTH_RULES}=CatRoom,$=id=>document.getElementById(id),canvas=$('room');
+let g=canvas.getContext('2d',{alpha:false});
 const ROOM_SHIFT_X=16;
 const view={width:320,height:320,cx:160,cy:160,left:-40-ROOM_SHIFT_X,right:280-ROOM_SHIFT_X,top:0,bottom:320};
 const bgmMedia=$('bgm-media');
@@ -28,7 +29,7 @@ const polaroidFeature=typeof LumiPolaroid!=='undefined'?LumiPolaroid.init({stora
 const AUDIO_MODE={NORMAL:'NORMAL',THREAT:'THREAT',MUTED:'MUTED'};
 let started=false,last=0,elapsed=0,zoom=1,focus={x:120-ROOM_SHIFT_X,y:160},drag=null,stroke=null,noteUntil=0,lastHud=0,lastSave=0,music=false,audio=null,bgmClock=0,bgmStep=0,particles=[],pointerId=null,audioMode=AUDIO_MODE.MUTED,activeThreatSessionId=null,threatSessionSerial=0,threatAudioOwner=null,threatPlayFailedSession=0,mosquitoVoice=null,mosquitoResumePending=false,lastMosquitoResume=-Infinity,pendingAmbientSound=null,rainVoice=null,dangerAudio=null,dangerSource=null,dangerGain=null,dangerPrimePending=false,dangerPrimed=false,dangerPrimeToken=0;
 const thunderVoices=new Set();
-const hapticTimes={};let lastPurr=-1,lastBell=-1,lastCoinDingTime=0;
+const hapticTimes={};let lastPurr=-1,lastBell=-1,lastBellDingTime=0;
 function haptic(kind,pattern,interval=.3){
  if(document.hidden||elapsed-(hapticTimes[kind]??-1)<interval)return;hapticTimes[kind]=elapsed;
  try{if(typeof navigator.vibrate==='function')navigator.vibrate(pattern);else $('ios-haptic')?.click?.();}catch{}
@@ -105,6 +106,57 @@ function resizeRoom(){
 }
 resizeRoom();
 if(typeof ResizeObserver==='function')new ResizeObserver(resizeRoom).observe(canvas);else addEventListener('resize',resizeRoom);
+const wallImages=new Map();
+function wallImage(path){
+ if(!wallImages.has(path)){const image=new Image();image.src=path;wallImages.set(path,image);}
+ return wallImages.get(path);
+}
+function drawPhotoWall(){
+ const photos=polaroidFeature?.manager.state.photos||[];
+ for(let i=0;i<4;i++){
+  const x=224+i%2*17,y=72+Math.floor(i/2)*24,photo=photos[i];
+  rect(x,y,15,20,'#9c896b');rect(x+1,y+1,13,17,'#f5e8cc');rect(x+2,y+2,11,12,'#d6c7aa');
+  if(!photo)continue;
+  const base='assets/polaroid/',back=wallImage(base+'background/'+photo.backgroundId);
+  const subject=wallImage(base+'main/'+photo.cat+'/'+photo.subjectId);
+  g.save();g.beginPath();g.rect(x+2,y+2,11,12);g.clip();
+  if(back.naturalWidth)g.drawImage(back,x+2,y+2,11,12);
+  if(subject.naturalWidth){
+   const size=Math.min(13/subject.naturalWidth,13/subject.naturalHeight);
+   const w=subject.naturalWidth*size,h=subject.naturalHeight*size;
+   g.drawImage(subject,x+7.5-w/2,y+14-h,w,h);
+  }
+  g.restore();
+  rect(x+3,y+16,6,1,'#b39b7a');
+ }
+}
+function drawRoomCollection(t){
+ if(world.ownsCollection('tree')){
+  oval(120,236,25,5,'#51433930');
+  rect(99,230,42,5,'#b58a64');rect(107,190,5,40,'#987359');rect(130,209,4,21,'#9b765c');
+  rect(102,214,32,5,'#bd9872');rect(102,185,37,5,'#a47b59');rect(103,185,35,2,'#e5c69a');
+  for(let y=193;y<215;y+=3)rect(108,y,3,1,'#c2a684');
+ }
+ if(world.ownsCollection('hammock')){
+  line(38,147,38,171,'#aa8d6a',2);line(94,147,94,171,'#aa8d6a',2);
+  g.fillStyle='#a5ad92';g.beginPath();g.moveTo(35,168);g.quadraticCurveTo(67,186,97,168);
+  g.quadraticCurveTo(88,192,66,192);g.quadraticCurveTo(44,192,35,168);g.fill();
+  g.strokeStyle='#e8ddbf';g.lineWidth=2;g.beginPath();g.moveTo(37,170);g.quadraticCurveTo(67,189,95,170);g.stroke();
+ }
+ if(world.ownsCollection('photos'))drawPhotoWall();
+ if(!world.ownsCollection('projector'))return;
+ rect(227,149,13,5,'#8d8a9a');oval(233,148,7,4,'#b0a8b2');oval(233,146,3,2,'#ded2a9');
+ if(!world.outdoorNight&&!world.isGoodnightMode)return;
+ rect(view.left,view.top,view.width,view.height,'#42395447');
+ g.save();
+ for(let i=0;i<43;i++){
+  const x=view.left+8+(i*53)%(view.width-16),y=view.top+10+(i*37)%146;
+  g.globalAlpha=.36+.32*(1+Math.sin(t*1.7+i))/2;
+  rect(x,y,2,i%6?2:4,i%3?'#f9e5ad':'#c7d6ed');
+  if(i%6===0)rect(x-1,y+1,4,2,'#f9e5ad');
+ }
+ g.restore();
+}
 function room(t){
  $('storm-prompt').hidden=!(world.storm?.thunderStarted&&!world.storm.curtainClosed&&!world.storm.ending);
  rect(view.left,view.top,view.width,view.height,'#eadbc0');rect(view.left,view.top,view.width,191-view.top,'#e9ddc5');rect(view.left,view.top,view.width,5,'#d5c3a4');
@@ -155,6 +207,13 @@ function room(t){
  if(world.isGoodnightMode){rect(view.left,view.top,view.width,view.height,'#31384a35');if(!world.lampKnocked){oval(205,133,24,20,'#f5ce782d');oval(205,130,14,13,'#ffe09b35');poly([[199,118],[211,118],[216,136],[194,136]],'#f8d88d');}}
  // Gentle dust motes.
  for(let i=0;i<7;i++){const x=31+(i*29+t*1.4)%180,y=45+(i*41+t*2)%150;rect(x,y,1,1,world.night?'#e8d9aa70':'#fff8e270');}
+ if(seasonalBed.mode==='permanent'){
+  for(const x of [112,192]){
+   for(let i=-1;i<=1;i++)oval(x+i*4,210-(i===0),1,1,'#fff0c8');
+   oval(x,213,3,2,'#fff0c8');
+  }
+ }
+ drawRoomCollection(t);
  label('L',112,221,'#8b896d',4);label('H',192,221,'#8b896d',4);
 }
 function drawFountain(){
@@ -277,12 +336,23 @@ function catTree(){
  if(drag?.type==='toy'&&world.toy?.level&&world.toy.level!==4){const p=platforms.find(v=>v.level===world.toy.level);line(p.x-19,p.y-p.z+7,p.x+19,p.y-p.z+7,'#f5e7ba',2);}
 }
 function drawCareCat(c,t){
- const p=palette[c.id],sick=c.health?.sick;g.save();g.translate(Math.round(c.x),Math.round(c.y));
+ const p=palette[c.id],sick=c.health?.sick,rest=sick&&c.health.careStep===3;
+ const cue=c.careCue,activeCue=cue&&world.time-cue.started<2;
+ g.save();g.translate(Math.round(c.x),Math.round(c.y));
+ if(sick)g.scale(1,1+Math.sin(t*(rest?2:5))*(rest?.045:.035));
  oval(0,2,24,4,'#79694d25');oval(4,-6,19,8,p.shade);oval(3,-8,18,8,p.fur);oval(18,-2,10,3,p.dark);
  rect(-21,-3,11,4,p.light);rect(-4,-2,10,3,p.light);poly([[-20,-13],[-20,-26],[-12,-20],[-3,-21],[4,-26],[5,-13]],p.shade);
  oval(-8,-12,14,10,p.fur);if(c.id==='lumi')oval(-8,-11,11,8,p.dark);
- if(sick){oval(-8,-13,12,6,'#79b9aa');line(-17,-13,-11,-13,'#344e4b',2);line(-6,-13,0,-13,'#344e4b',2);line(-12,-6,-6,-6,'#344e4b');for(let i=0;i<3;i++)line(6+i*3,-21,6+i*3,-16,'#659ba5');label('|||',14,-25,'#659ba5',7);}
+ if(rest){
+  line(-17,-13,-11,-13,p.dark);line(-6,-13,0,-13,p.dark);
+  label('z z',16,-24-Math.sin(t*2)*3,'#706f8b',8);
+ }
+ else if(sick){oval(-8,-13,12,6,'#79b9aa');line(-17,-13,-11,-13,'#344e4b',2);line(-6,-13,0,-13,'#344e4b',2);line(-12,-6,-6,-6,'#344e4b');for(let i=0;i<3;i++)line(6+i*3,-21,6+i*3,-16,'#659ba5');label('|||',14,-25,'#659ba5',7);}
  else if(c.health?.dizzy){for(const x of [-15,-4]){g.strokeStyle='#e6d3ac';g.lineWidth=1.3;g.beginPath();for(let i=0;i<=45;i++){const a=i*.3+t*3,r=i/45*4,px=x+Math.cos(a)*r,py=-13+Math.sin(a)*r;if(i===0)g.moveTo(px,py);else g.lineTo(px,py);}g.stroke();}line(-12,-6,-7,-6,p.nose,2);label('餓…',0,-34,'#b98b60',7);}else{line(-17,-13,-11,-13,p.light,2);line(-6,-13,0,-13,p.light,2);label('♡',10,-27,'#c58f86',8);}
+ if(sick&&activeCue&&cue.step===0){
+  oval(-20,1,7,2,'#8bb4b5');oval(-20,-1,5,1,'#c4dee0');
+  label('·',-18,-9-Math.sin(t*8)*2,'#62999b',12);
+ }else if(sick&&activeCue&&cue.step===1)label('♡',15,-27-Math.sin(t*4)*4,'#b67e7a',10);
  g.restore();
 }
 function drawAmbulance(){
@@ -302,6 +372,8 @@ function drawAmbulance(){
  label(a.kind==='pickup'?'安心去看醫生 ♡':'歡迎回家 ♡',120,224,'#607c74',8);
 }
 function drawCat(c,t){
+ const bellAge=world.time-(c.bellReactionAt??-10),bellReaction=bellAge>=0&&bellAge<1.5;
+ if(bellReaction&&!c.health?.sick&&!c.health?.hospital&&c.sleeping)c={...c,sleeping:false,state:'curious-hello'};
  // Only the real reservoir and rim obscure a cat standing behind the fountain.
  const f=world.fountain;
  if(!c.fountainMasked&&!c.level&&!c.jump&&c.y<=f.y&&c.y>=f.y-29&&Math.abs(c.x-f.x)<50){
@@ -314,13 +386,21 @@ function drawCat(c,t){
   const cycle=hide.phase==='settle'?0:(hide.age%1.8)/1.8,amount=cycle<.18?0:cycle<.38?(cycle-.18)/.2:cycle<.62?1:cycle<.82?1-(cycle-.62)/.2:0;
   drawCat({...c,state:'peek-face',peekAmount:amount,peekSpot:hide.spot},t);return;
  }
- if(c.healthGlowUntil>world.time&&!c.health?.hospital){const feet=c.y-(c.z||0)-(c.lift||0),pulse=Math.sin(t*7)*2;g.save();g.globalAlpha=.75;g.strokeStyle='#ffde78';g.lineWidth=2;g.beginPath();g.ellipse(c.x,feet-18,24+pulse,26+pulse,0,0,Math.PI*2);g.stroke();for(let i=0;i<5;i++){const a=i*Math.PI*2/5+t;label('✦',c.x+Math.cos(a)*27,feet-18+Math.sin(a)*26,'#f5c85f',8);}g.restore();}if(c.health?.hospital)return;if(c.health?.sick||c.health?.dizzy&&c.state!=='eat'&&c.state!=='walk'){drawCareCat(c,t);return;}if(['hidden','storm-hidden'].includes(c.state))return;const p=palette[c.id],chase=c.state==='chase-critter',walk=['walk','come-to-player','jump','chase-critter','pair-chase'].includes(c.state),sleep=c.sleeping||c.state==='social-rest'||c.state==='lounge'||c.state==='curious-sun'||c.state==='peek-face',play=c.state==='play',rub=c.state==='rub',knead=c.state==='knead',litterKick=c.state==='litter-kick',stretching=c.state==='wake-stretch'||c.state==='curious-stretch',groomingPair=c.state==='groom-companion',hello=c.state==='curious-hello',front=hello||stretching||['turn-look','come-to-player','pet-happy','watch-critter','litter-kick','curious-radio','curious-picture','curious-lamp','peek-face','peek-kiss'].includes(c.state)||world.close===c.id&&!chase||c.rewardTeethUntil>world.time;
+ if(c.healthGlowUntil>world.time&&!c.health?.hospital){const feet=c.y-(c.z||0)-(c.lift||0),pulse=Math.sin(t*7)*2;g.save();g.globalAlpha=.75;g.strokeStyle='#ffde78';g.lineWidth=2;g.beginPath();g.ellipse(c.x,feet-18,24+pulse,26+pulse,0,0,Math.PI*2);g.stroke();for(let i=0;i<5;i++){const a=i*Math.PI*2/5+t;label('✦',c.x+Math.cos(a)*27,feet-18+Math.sin(a)*26,'#f5c85f',8);}g.restore();}if(c.health?.hospital)return;if(c.health?.sick||c.health?.dizzy&&c.state!=='eat'&&c.state!=='walk'){drawCareCat(c,t);return;}if(['hidden','storm-hidden'].includes(c.state))return;const p=palette[c.id],chase=c.state==='chase-critter',walk=['walk','come-to-player','jump','chase-critter','pair-chase'].includes(c.state)||c.state==='furniture-tree'&&c.furnitureVisit.elapsed<.9,sleep=c.sleeping||c.state==='social-rest'||c.state==='lounge'||c.state==='curious-sun'||c.state==='peek-face'||c.state==='furniture-hammock',play=c.state==='play',rub=c.state==='rub',knead=c.state==='knead',litterKick=c.state==='litter-kick',stretching=c.state==='wake-stretch'||c.state==='curious-stretch',groomingPair=c.state==='groom-companion',hello=c.state==='curious-hello',front=hello||stretching||['turn-look','come-to-player','pet-happy','watch-critter','litter-kick','curious-radio','curious-picture','curious-lamp','peek-face','peek-kiss'].includes(c.state)||world.close===c.id&&!chase||c.rewardTeethUntil>world.time;
  const cycle=Math.sin(c.age*(chase?17:c.id==='hoya'?13:9)),breath=Math.sin(t*2.4)*.45,hop=play?Math.max(0,Math.sin(c.age*7))*7:0;
- const feet=c.y-(c.z||0)-(c.lift||0),lean=rub?(1+Math.sin(c.age*2.5))*2:0;
+ const bellHop=bellReaction&&c.id==='lumi'?Math.max(0,Math.sin(Math.min(bellAge/.75,1)*Math.PI))*10:0;
+ const feet=c.y-(c.z||0)-(c.lift||0)-bellHop,lean=rub?(1+Math.sin(c.age*2.5))*2:0;
  if(c.rewardGlowUntil>world.time){const strength=Math.min(1,(c.rewardGlowUntil-world.time)/1.2),pulse=Math.sin(t*8)*2;g.save();g.globalAlpha=.65*strength;g.strokeStyle='#f7d873';g.lineWidth=2;g.beginPath();g.ellipse(c.x,feet-18,22+pulse,24+pulse,0,0,Math.PI*2);g.stroke();for(let i=0;i<5;i++){const a=i*Math.PI*2/5+t*.7;label('✦',c.x+Math.cos(a)*26,feet-18+Math.sin(a)*25,'#fff0a9',7);}g.restore();}
  // The AI's queued sill approach retains its state; display the existing walking gait.
  if(c.level===4&&c.x<84&&world.bird?.phase==='perch'&&world.bird.pawQueued===c.id&&c.state==='watch-bird'){drawCat({...c,state:'walk',facing:1,age:t},t);return;}
- if(c.state==='reward-roll'){CatPoses.roll(g,c,feet);return;}
+ if(c.state==='reward-roll'){
+  if(world.rewardFood?.kind==='silvervine'){
+   g.save();g.translate(c.x,feet);g.rotate(.19*Math.sin(c.age*5));g.translate(-c.x,-feet);CatPoses.roll(g,c,feet);g.restore();
+  }else CatPoses.roll(g,c,feet);
+  return;
+ }
+ if(c.state==='furniture-photos'){CatPoses.back(g,c,feet,t);return;}
+ if(c.state==='furniture-projector'){CatPoses.back(g,c,feet,t);label('✦',c.x+(c.id==='lumi'?-13:13),feet-55-Math.sin(t*2),'#f5dfab',8);return;}
  if(c.state==='window-paw'){CatPoses.standing(g,c,feet,world.bird);return;}
  if(['watch-bird','watch-plane','startled'].includes(c.state)){CatPoses.back(g,c,feet,t);if(c.state==='startled')label('!',c.x+17,feet-43,'#d58e64',9);return;}
  if(c.state==='scratch-tree'){CatPoses.scratch(g,c,feet);return;}
@@ -328,7 +408,7 @@ function drawCat(c,t){
  if(c.state==='curious-sun')oval(c.x,feet+2,29,7,'#edcf8655');
  if(!sleep)oval(c.x,c.y-(c.z||0)+1,15,4,'#79694d25');g.save();g.translate(Math.round(c.x+c.facing*lean),Math.round(feet-hop));if(c.state==='land')g.scale(1.08,.87);if(stretching){const reach=Math.sin(Math.min(1,c.age/(c.state==='curious-stretch'?2.2:.95))*Math.PI);g.scale(1+reach*.21,1-reach*.08);}g.scale(front?1:-c.facing,1);
  if(c.state==='puffed'){g.translate(Math.sin(t*75)*3,-Math.abs(Math.sin(t*17))*9);g.scale(1.35,1.15);for(let j=0;j<4;j++){const x=-23+j*15;poly([[x,-38],[x+4,-47],[x,-47],[x+7,-58],[x+4,-46],[x+8,-46]],'#edbd53');}for(let i=0;i<7;i++){const x=-15+i*5;poly([[x,-10],[x-3,-27-(i%2)*5],[x+6,-15]],p.fur);}label('!',0,-45,'#bc7759',10);}
- const tail=Math.round(Math.sin(t*(c.anger>20?10:2)+c.x)*2);
+ const tail=Math.round(Math.sin(t*(c.anger>20?10:2)+c.x)*2+(bellReaction&&c.id==='hoya'?Math.sin(bellAge*9)*5:0));
  // Tail uses articulated segments, and is tucked around the sleeping body.
  if(sleep){const tailTwitch=c.state==='peek-face'?Math.round(Math.sin(t*4)*2):c.sleeping&&c.twitchKind==='tail'&&c.twitchUntil>world.time?4:0;oval(0,-6,18,9,p.shade);oval(-1,-8,16,9,p.fur);oval(7,-3-tailTwitch,12,4,p.dark);oval(7,-4-tailTwitch,10,3,p.shade);}
  else{rect(10,-13,8,6,p.shade);rect(16,-18+tail,6,10,p.fur);rect(18,-23+tail,5,8,p.fur);rect(18,-25+tail,4,4,p.dark);rect(18,-17+tail,2,6,p.light);
@@ -349,7 +429,7 @@ function drawCat(c,t){
  poly([[-10,-8],[-10,-11+earTwitch],[-7,-9]],p.ear);poly([[7,-9],[9,-11],[10,-7]],p.ear);
  oval(0,-2,c.id==='hoya'?14:13,c.id==='hoya'?11:10,p.fur);rect(-13,-5,2,7,p.shade);rect(11,-4,2,6,p.shade);
  if(c.id==='lumi'){oval(0,-1,10,8,p.dark);rect(-12,2,3,3,p.fur);rect(10,2,3,3,p.fur);rect(-9,8,18,2,p.light);rect(-7,10,14,2,p.light);rect(-4,12,8,2,p.fur);}else{oval(0,4,11,5,p.light);rect(-7,-10,14,2,'#e9c38b');rect(-4,-9,2,3,p.shade);rect(2,-9,2,3,p.shade);}
- const celebrating=world.rewardFood?.phase==='celebrate'&&world.rewardFood.targets.includes(c.id),teethSmile=c.rewardTeethUntil>world.time,shut=wonders.grooming(c)>=0||sleep&&c.state!=='peek-face'||rub||knead||groomingPair||c.state==='peek-kiss'||c.petGlow>0||(t%5.7<.14),angry=c.state==='angry'||c.state==='annoyed'||c.state==='bite-warning',tracksMosquito=world.mosquito&&!world.wolf&&!c.sleeping&&!c.jump&&!c.level&&!c.goal&&['idle','sit'].includes(c.state),lookScale=front?1:-c.facing,lookX=tracksMosquito?clamp(Math.round((world.mosquito.x-c.x)/35),-2,2)*lookScale:0,lookY=tracksMosquito?clamp(Math.round((world.mosquito.y-(feet+hy-2))/38),-1,1):0;
+ const celebrating=world.rewardFood?.phase==='celebrate'&&world.rewardFood.targets.includes(c.id),teethSmile=c.rewardTeethUntil>world.time,shut=(bellReaction&&(c.id==='lumi'?bellAge>.28&&bellAge<.47:bellAge>.38&&bellAge<.96))||wonders.grooming(c)>=0||sleep&&c.state!=='peek-face'||rub||knead||groomingPair||c.state==='peek-kiss'||c.petGlow>0||(t%5.7<.14),angry=c.state==='angry'||c.state==='annoyed'||c.state==='bite-warning',tracksMosquito=world.mosquito&&!world.wolf&&!c.sleeping&&!c.jump&&!c.level&&!c.goal&&['idle','sit'].includes(c.state),lookScale=front?1:-c.facing,lookX=tracksMosquito?clamp(Math.round((world.mosquito.x-c.x)/35),-2,2)*lookScale:0,lookY=tracksMosquito?clamp(Math.round((world.mosquito.y-(feet+hy-2))/38),-1,1):0;
  for(const x of [-7,4]){if(celebrating||stretching||teethSmile){line(x-2,0,x+1,-3,p.dark,2);line(x+1,-3,x+4,0,p.dark,2);}else if(shut){line(x,-1,x+3,-1,p.dark===palette.lumi.dark?'#312f30':'#796043');rect(x-1,-2,1,1,p.dark);}else{rect(x-1,-4,6,6,c.id==='lumi'?'#514846':'#79664c');rect(x,-4,4,5,p.eye);rect(x+1+lookX,-3+lookY,2,4,'#364445');rect(x,-4,2,2,'#fff6db');if(angry)line(x-1,-5,x+4,-2,p.dark,2);}}
  if(c.state==='bite-warning'){rect(-3,4,7,5,'#694747');rect(-2,4,2,2,'#fff4df');rect(2,4,2,2,'#fff4df');}rect(-1,2,3,2,p.nose);if(celebrating||stretching){poly([[-4,5],[4,5],[4,8],[1,11],[-2,11],[-4,8]],'#6e4c49');rect(-2,5,4,1,'#fff3dc');}else{rect(0,4,1,2,p.dark);rect(-2,6,2,1,p.dark);rect(1,6,2,1,p.dark);}
  if(c.state==='peek-kiss'){oval(0,7,3,2,'#b56e79');rect(-1,7,2,3,'#e9a0a2');}
@@ -363,6 +443,7 @@ function drawCat(c,t){
  }
  line(-9,4,-16,3,'#f8e9cc');line(-9,6,-15,7,'#f8e9cc');line(9,4,16,3,'#f8e9cc');line(9,6,15,7,'#f8e9cc');
  if(c.petGlow>0){rect(-10,3,3,2,'#d89e8d');rect(8,3,3,2,'#d89e8d');}g.restore();wonders.drawPaw(g,c,p);g.restore();if(litterKick){const progress=clamp(c.age/1.15,0,1);for(let i=0;i<5;i++){const phase=clamp(progress*1.35-i*.08,0,1),x=c.x-12-phase*(12+i*4),y=feet-3-Math.sin(phase*Math.PI)*(5+i%3*3)+phase*12;oval(x,y+1,2+(i===0),2,'#957954');oval(x,y,2+(i===0),1,'#f2d69a');}if(world.litterDebug&&!c.litterParticlesLogged){world.traceLitter('particlesStarted');c.litterParticlesLogged=true;}}
+ if(c.state==='furniture-hammock')label('z z',c.x+17,feet-20-Math.sin(t*2)*2,'#657b6e',8);
  if(c.sleeping){label('z'.repeat(2+Math.floor(t%3)),c.x+17,feet-20-Math.sin(t*2)*2,'#8e927c',7);drawDream(c,feet);const seasonal=world.seasonalBedStatus();if(seasonal.active&&world.isCatOnOwnBed(c)){if(seasonal.type==='cool'){const drift=Math.sin(t*1.8);snowflake(c.x-21+drift,feet-30-drift*2,4,'#4f91ad');snowflake(c.x-30-drift*2,feet-20-Math.sin(t*1.4)*2,2,'#72aec2');snowflake(c.x+24+drift*2,feet-31-Math.sin(t*1.6+1)*2,2,'#72aec2');}else label('♨',c.x-18,feet-24-Math.sin(t*1.8)*2,'#b45f47',9);}}
  if(hello)label('♡',c.x+19,feet-43-Math.sin(c.age*2)*2,'#c58f86',8);if(c.state==='peek-kiss'){label('♡',c.x+21,feet-42-Math.sin(c.age*5)*3,'#c47d84',12);label('♥',c.x-19,feet-40-Math.sin(c.age*4)*3,'#dc9b96',7);}
  if(c.foodMouseAngryUntil>world.time)label('!!',c.x+21,feet-50-Math.sin(t*9)*1.5,'#b54d44',12);if(c.state==='turn-look')label('?',c.x+17,feet-38,'#8a825f',9);
@@ -380,24 +461,188 @@ function render(dt){syncRain();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.glo
  for(const p of particles){p.y-=dt*14;p.life-=dt;g.globalAlpha=Math.min(1,p.life);if(p.kind==='heart'){poly([[p.x,p.y+2],[p.x-4,p.y-2],[p.x-4,p.y-5],[p.x-2,p.y-6],[p.x,p.y-4],[p.x+2,p.y-6],[p.x+4,p.y-5],[p.x+4,p.y-2]],'#c78880');}else label('✦',p.x,p.y,'#c5a15c',9);}g.globalAlpha=1;particles=particles.filter(p=>p.life>0);
  if(drag?.type==='scoop'){line(drag.x,drag.y-17,drag.x,drag.y,'#947a59',3);rect(drag.x-6,drag.y,13,9,'#8eaaa5');for(let i=-3;i<5;i+=3)line(drag.x+i,drag.y+2,drag.x+i,drag.y+7,'#e8dec5');if(drag.session)label(`${drag.session.progress}/${drag.session.required}`,drag.x-14,drag.y-5,'#6b765f',7);}if(drag?.inside&&drag.type==='food')bowl(drag.x,drag.y);if(drag?.type==='flower-water'){g.save();g.globalAlpha=drag.inside?1:.65;g.translate(drag.x,drag.y);rect(-10,-6,17,13,'#8ca9a0');oval(-2,-6,9,3,'#d9e2c9');line(6,-3,15,-10,'#79958b',3);line(-8,-3,-12,-8,'#79958b',2);if(drag.flowStartedAt!==null&&flowerRemaining(drag)>0){for(let i=0;i<4;i++){const y=(performance.now()/65+i*7)%27;rect(13+i%2*3,-8+y,2,4,'#9fd5da');}}g.restore();}if(drag?.type==='reward'){g.globalAlpha=drag.inside?1:.48;rewardFood(drag.x,drag.y,drag.kind);g.globalAlpha=1;}
 }
+function drawDialogPortraits(){
+ if(!roomDialog.open)return;
+ const portrait=dialogBody.querySelector('canvas[data-portrait]');
+ if(!portrait)return;
+ const roomContext=g;
+ g=portrait.getContext('2d');
+ try{
+  g.clearRect(0,0,portrait.width,portrait.height);
+  const cats=portrait.dataset.portrait==='care'?world.cats.filter(c=>c.id===dialogPatient):world.cats;
+  cats.forEach((c,index)=>{
+   const example={...c,x:cats.length===1?64:38+index*52,y:48,z:0,lift:0,level:0,jump:null,fountainMasked:true};
+   if(portrait.dataset.portrait==='care')drawCareCat(example,elapsed);
+   else drawCat({...example,state:'curious-hello',sleeping:false,health:null},elapsed);
+  });
+ }finally{g=roomContext;}
+}
 function notify(text,duration=3.5){if(!text)return;$('note').textContent=text;$('note').classList.add('visible');noteUntil=elapsed+duration;}
-function showCoinGain(amount){if(!amount||typeof document.createElement!=='function')return;const host=$("reward-open"),node=document.createElement("span");if(!host?.appendChild)return;node.className="coin-gain";node.textContent=`🪙 +${amount}`;node.onanimationend=()=>node.remove?.();host.appendChild(node);}
+function showBellGain(amount){if(!amount||typeof document.createElement!=='function')return;const host=$("reward-open"),node=document.createElement("span");if(!host?.appendChild)return;node.className="bell-gain";node.textContent=`🔔 +${amount}`;node.setAttribute('aria-label',`獲得 ${amount} 枚鈴鐺`);node.onanimationend=()=>node.remove?.();host.appendChild(node);}
 function save(){try{localStorage.setItem('lumi-hoya-room-v1',JSON.stringify({...world.snapshot(),savedAt:awaySince??Date.now()}));}catch{if(!save.warned){notify('此瀏覽器無法儲存，進度僅保留到本次結束。');save.warned=true;}}}
+const roomDialog=$('room-dialog'), dialogTitle=$('room-dialog-title'), dialogBody=$('room-dialog-body');
+let dialogPatient=null, dailyOutcome=null, dialogSignature='',dialogDay=null;
+roomDialog.addEventListener('close',()=>{dialogPatient=null;dialogSignature='';dialogDay=null;});
+function makeText(tag,text,className){
+ const el=document.createElement(tag);
+ el.textContent=text;
+ if(className)el.className=className;
+ return el;
+}
+function actionButton(text,run,className){
+ const button=makeText('button',text,className);
+ button.type='button';button.onclick=run;
+ return button;
+}
+function openRoomDialog(title){
+ dialogTitle.textContent=title;
+ closeRewardPanel();closePaintingPanel();
+ if(!roomDialog.open)roomDialog.showModal();
+}
+function showCare(id){
+ dialogPatient=id;dialogSignature='';dialogDay=null;
+ openRoomDialog(`照護 ${defs[id].name}`);
+ renderCare();
+}
+function renderCare(){
+ if(!dialogPatient||!roomDialog.open)return;
+ const patient=world.cats.find(c=>c.id===dialogPatient),step=patient.health.careStep;
+ const seconds=Math.max(0,Math.ceil((patient.health.restUntil-Date.now())/1000));
+ const remaining=world.careAllowance();
+ const signature=[patient.health.sick,step,seconds,remaining,world.bells>=HEALTH_RULES.skipPrice].join('/');
+ if(signature===dialogSignature)return;
+ dialogSignature=signature;
+ if(!patient.health.sick){
+  dialogBody.replaceChildren(makeText('p',`${defs[patient.id].name} 已經恢復精神了。♡`),actionButton('回到房間',()=>roomDialog.close(),'dialog-primary'));
+  return;
+ }
+ const scene=document.createElement('canvas');
+ scene.width=128;scene.height=53;scene.className='dialog-art';scene.dataset.portrait='care';scene.setAttribute('aria-hidden','true');
+ const copy=step===0?(patient.id==='lumi'?'Lumi 沒有像平常一樣跑過來，牠想先喝點水。':'Hoya 靜靜縮在角落，先把水放近一些。')
+  :step===3?`牠在安靜休息，還有 ${seconds} 秒。`:CARE_STEPS[step-1].text[patient.id];
+ const steps=document.createElement('ol');
+ steps.className='care-steps';
+ CARE_STEPS.forEach(({label},index)=>{
+  const row=makeText('li',label);
+  row.dataset.complete=String(index<Math.min(step,2));
+  if(index===step||step===3&&index===2)row.setAttribute('aria-current','step');
+  steps.append(row);
+ });
+ const nodes=[scene,makeText('p',copy,'dialog-result'),steps,makeText('p',remaining?`本週前兩次照護還有 ${remaining} 次。每次的三步照護皆免費。`:'三步照護仍可免費完成。','dialog-muted')];
+ if(step<3){
+  nodes.push(actionButton(CARE_STEPS[step].label,()=>{
+   if(world.advanceCare(patient.id,step)){save();hud();}
+  },'dialog-primary'));
+ }
+ const skip=actionButton('使用 20 枚鈴鐺立即恢復',()=>{
+   if(world.skipCare(patient.id)){save();hud();}
+  },'dialog-secondary');
+ skip.disabled=world.bells<HEALTH_RULES.skipPrice;
+ nodes.push(skip);
+ dialogBody.replaceChildren(...nodes);
+}
+function showDaily(){
+ dialogPatient=null;
+ openRoomDialog('今日三抉擇');
+ renderDaily();
+}
+function renderDaily(){
+ const day=world.dailyChoiceStatus(),count=day.answers.length;
+ dialogDay=day.date;
+ if(dailyOutcome&&dailyOutcome.date!==day.date)dailyOutcome=null;
+ const nodes=[makeText('p',`午後 · 黃昏 · 睡前　${count}/3`,'dialog-muted')];
+ if(dailyOutcome)nodes.push(makeText('p',dailyOutcome.outcome,'dialog-result'));
+ if(count===3){
+  const scene=document.createElement('canvas');
+  scene.width=128;scene.height=53;scene.className='dialog-art';scene.dataset.portrait='daily';scene.setAttribute('aria-hidden','true');
+  nodes.push(scene,makeText('h3','今日已完成'),makeText('p','三個小決定都收好了。🔔 +15 · 兩隻貓親密各 +1（上限 10）'),actionButton('回到房間',()=>roomDialog.close(),'dialog-primary'));
+ }else{
+  const story=world.dailyStory(count);
+  nodes.push(makeText('h3',story.time),makeText('p',story.prompt));
+  story.options.forEach(([label],index)=>nodes.push(actionButton(label,()=>{
+   const result=world.answerDailyChoice(count,index);
+   if(result){
+    dailyOutcome={...result,date:day.date};
+    save();hud();renderDaily();
+   }
+  },'dialog-choice')));
+ }
+ if(day.answers.length) {
+  const history=document.createElement('details');
+  history.append(makeText('summary','今天的選擇'));
+  day.answers.forEach((choice,index)=>{
+   const story=world.dailyStory(index);
+   const [label,outcome]=story.options[choice];
+   history.append(makeText('p',`${story.time} · ${label}　${outcome}`));
+  });
+  nodes.push(history);
+ }
+ dialogBody.replaceChildren(...nodes);
+}
+$('daily-open').onclick=showDaily;
+const collectionEntries=Object.entries(COLLECTIONS);
+const productIcons={tree:'▥',bed:'▤',hammock:'⌣',projector:'✦',photos:'▧',fish:'🐟',can:'🥫',catnip:'🌿',silvervine:'🍃',fishOil:'💧',freezeDried:'🍖',dental:'🦷'};
+function productButton(id,name,price){
+ const button=actionButton('',null),info=makeText('span',name),status=makeText('small',`${price} 枚鈴鐺`);
+ const icon=makeText('i',productIcons[id]);
+ icon.setAttribute('aria-hidden','true');
+ info.append(status);button.append(icon,info);
+ return button;
+}
+const collectionButtons=collectionEntries.map(([id,item])=>{
+ const button=productButton(id,item.name,item.price);
+ button.dataset.collection=id;
+ button.onclick=()=>{if(world.purchaseCollection(id)){save();hud();closeRewardPanel();}};
+ $('collection-items').append(button);
+ return button;
+});
+for(const [id,item] of Object.entries(REWARD_FOODS)){
+ const button=productButton(id,item.name,item.price);
+ button.dataset.reward=id;
+ $('treat-items').append(button);
+}
+const treatButtons=[...document.querySelectorAll('[data-reward]')];
+function shopHud(){
+ const active=world.ensureDailyBellRewards().activeInteractionBells;
+ const rate=active>=20?'今日已領滿額 · 每次小獎勵 +1':`今日滿額獎勵 ${active}/20`;
+ if($('bell-rate').textContent!==rate)$('bell-rate').textContent=rate;
+ $('shop-bell-rate').textContent=rate;
+ const day=world.dailyChoiceStatus();
+ $('daily-count').textContent=`${day.answers.length}/3`;
+ if(roomDialog.open&&dialogDay&&dialogDay!==day.date)renderDaily();
+ $('reward-open').setAttribute('aria-label',`開啟鈴鐺商店，目前 ${world.bells} 枚`);
+ $('daily-open').disabled=!started;
+ if($('reward-panel').hidden)return;
+ const count=collectionEntries.filter(([id])=>world.ownsCollection(id)).length;
+ const next=collectionEntries.find(([id])=>!world.ownsCollection(id));
+ $('collection-count').textContent=`${count}/${collectionEntries.length}`;
+ $('collection-progress').value=count;
+ $('collection-next').textContent=next?`下一個　${next[1].name} · ${world.bells>=next[1].price?'可以入手':`還差 ${next[1].price-world.bells} 枚鈴鐺`}`:'永久收藏已集齊';
+ collectionButtons.forEach(button=>{
+  const id=button.dataset.collection,item=COLLECTIONS[id],owned=world.ownsCollection(id);
+  button.disabled=owned||world.bells<item.price;
+  button.dataset.owned=String(owned);
+  button.querySelector('small').textContent=owned?'已擁有':`${item.price} 枚鈴鐺`;
+ });
+ const bed=world.seasonalBedStatus(),remaining=Math.ceil((bed.expiresAt-Date.now())/86400000);
+ $('bed-rental').disabled=bed.active||world.bells<SEASONAL_BED_RENT;
+ $('bed-rental-status').textContent=bed.mode==='permanent'?'已擁有永久睡墊':bed.active?`租用中 · 剩 ${remaining} 天`:`${SEASONAL_BED_RENT} 枚鈴鐺 · 7 天`;
+ $('painting-shop').disabled=world.bells<PAINTING_PRICE;
+}
 function healthHud(){
- if(!$('care-alert'))return;
- const c=world.current,h=c.health,blocked=!!world.ambulance||!!world.rewardFood,remaining=Math.max(0,Math.ceil((Math.min(...world.cats.map(cat=>cat.health.protectedUntil))-world.healthClock)/86400000));
- $('deworm-status').textContent=`兩隻一起 · 3 天保護 · ${HEALTH_RULES.dropsPrice} Coins${remaining?` · 至少剩 ${remaining} 天`:''}`;
- $('deworm-buy').disabled=!started||blocked||world.cats.some(cat=>cat.health.sick||cat.health.hospital)||world.coins<HEALTH_RULES.dropsPrice;
- $('emergency-status').textContent=h.hospital?`${defs[c.id].name} · 住院中`:`${defs[c.id].name} · ${HEALTH_RULES.emergencyPrice} Coins · 5 分鐘`;
- $('emergency-buy').disabled=!started||blocked||!h.sick||world.coins<HEALTH_RULES.emergencyPrice;
+ const blocked=!!world.ambulance||!!world.rewardFood;
+ const remaining=Math.max(0,Math.ceil((Math.min(...world.cats.map(cat=>cat.health.protectedUntil))-world.healthClock)/86400000));
+ $('deworm-status').textContent=`${HEALTH_RULES.dropsPrice} 枚鈴鐺 · 3 天保護${remaining?` · 尚有 ${remaining} 天`:''}`;
+ $('deworm-buy').disabled=!started||blocked||world.cats.some(cat=>cat.health.sick||cat.health.hospital)||world.bells<HEALTH_RULES.dropsPrice;
  const patient=world.cats.find(c=>c.health.sick||c.health.hospital)||world.cats.find(c=>c.health.dizzy),alert=$('care-alert');
  alert.hidden=!started||!patient;alert.textContent=patient?world.healthHint(patient):'';alert.dataset.cat=patient?.id||'';
- if(patient)$('hint').textContent=patient.health.sick&&world.coins<HEALTH_RULES.emergencyPrice?'金幣不足時，可以先陪另一隻貓互動賺取金幣。':'點上方照護提示，選取需要幫忙的貓咪。';
- document.querySelectorAll('[data-reward]').forEach(b=>{b.disabled=blocked||world.cats.every(c=>world.careBlocked(c))||world.coins<REWARD_FOODS[b.dataset.reward].price;});
+ if(patient)$('hint').textContent=patient.health.sick?'餵水、安撫、休息，陪牠慢慢好起來。':'點上方照護提示，選取需要幫忙的貓咪。';
+ treatButtons.forEach(b=>{b.disabled=blocked||world.cats.every(c=>world.careBlocked(c))||world.bells<REWARD_FOODS[b.dataset.reward].price;});
+ renderCare();
 }
 function showStatFeedback(event){for(const change of event.changes||[]){const cats=change.id==='shared'?['lumi','hoya']:[change.id];for(const cat of cats){if(!defs[cat])continue;const id=(cat==='hoya'?'hoya-':'')+change.stat,label=$(id)?.parentElement;if(!label)continue;const delta=change.delta;label.dataset.delta=change.capped?'♥ +0 滿分囉！':(delta>0?'♥ +':'−　')+Math.abs(delta);label.dataset.direction=delta>=0?'up':'down';label.dataset.until=String(elapsed+1.6);}}if(event.careDelta){const el=$('care-delta');el.textContent=(event.careDelta>0?'+':'')+event.careDelta;el.className=event.careDelta<0?'visible down':'visible';el.dataset.until=String(elapsed+1.6);}}
 
-function hud(){const limits={hunger:20,mood:20,energy:20,bond:10,cleanliness:30},names={hunger:'飽足',mood:'心情',energy:'精力',bond:'親密',cleanliness:'潔淨'};for(const cat of world.cats)for(const key of Object.keys(limits)){const id=(cat.id==='hoya'?'hoya-':'')+key,value=Math.round(key==='cleanliness'?world.cleanliness:cat[key]),meter=$(id),label=meter.parentElement;if(label&&Number(label.dataset.until)<elapsed){delete label.dataset.delta;delete label.dataset.direction;delete label.dataset.until;}meter.value=value;$(`${id}-points`).textContent=`${value}/${limits[key]}`;meter.setAttribute('aria-label',`${defs[cat.id].name} ${names[key]} ${value}/${limits[key]}`);}const care=world.careBreakdown();$('care-value').textContent=care.overall;$('care-lumi').textContent=care.lumi;$('care-hoya').textContent=care.hoya;$('care-home').textContent=care.environment;const careDelta=$('care-delta');if(Number(careDelta.dataset.until)<elapsed){careDelta.className='';careDelta.textContent='';delete careDelta.dataset.until;}$('coins').textContent=Math.floor(world.coins);$('reward-open').disabled=!started||!!world.rewardFood;document.querySelectorAll('[data-reward]').forEach(b=>{b.disabled=!!world.rewardFood||world.coins<REWARD_FOODS[b.dataset.reward].price;});document.querySelectorAll('[data-cat]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.cat===world.selected);b.disabled=!!world.close||!!world.rewardFood;});$('back').hidden=!world.close;for(const key of ['food','toy','scoop'])$(key).disabled=world.interacting||!started;const bedOffer=world.seasonalBedOffer(),bedIcon=bedOffer.type==='cool'?'❄️':'♨️',bedName=bedOffer.type==='cool'?'夏日雙貓涼墊':'暖呼呼雙貓暖墊',bedNameEl=$('seasonal-bed-name');$('seasonal-bed-icon').textContent=bedIcon;if(bedNameEl?.childNodes?.[0])bedNameEl.childNodes[0].textContent=bedName;$('seasonal-bed-status').textContent=bedOffer.active?`${bedIcon} 剩餘 ${bedOffer.remainingDays} 天`:`${SEASONAL_BED_PRICE} Coins · 7 天`;$('seasonal-bed-buy').disabled=bedOffer.active||world.coins<SEASONAL_BED_PRICE;$('seasonal-bed-buy').setAttribute('aria-pressed',String(bedOffer.active));const threatName=world.wolf&&({WOLF:'狼',DOG:'狗狗',BEAR:'熊'}[world.wolf.kind]||'動物'),rewardNames=world.rewardFood?(world.rewardFood.targets||[world.rewardFood.target]).map(id=>defs[id].name).join(' 和 '):'';$('hint').textContent=world.storm?.thunderStarted&&!world.storm.curtainClosed&&!world.storm.ending?'外面打雷了！點窗簾拉上，牠們才敢出來 ☔':world.rewardFood?`${rewardNames} 正在享用獎勵小禮物 ♡`:world.wolf?(world.wolf.kind==='DOG'?(world.wolf.happy?'狗狗很開心，正在搖尾巴。':`摸摸窗外的狗狗 5 下 · 還差 ${5-world.wolf.hits} 下`):`點窗外的${threatName}！還差 ${5-world.wolf.hits} 下就能趕走`):world.close?'慢慢滑過額頭與身體 · 太快會讓牠不舒服':drag?drag.type==='flower-water'?'靠近花朵自動出水 · 移開暫停 · 放開收起':drag.type==='scoop'?'在右下角貓砂盆來回鏟，每次移除一坨':drag.type==='food'?'拖到地毯附近的地板，放開餵食':drag.type==='reward'?'放到空曠地板，綠色時放開':'羽毛移到跳台上，引牠一層一層跳':'點貓咪靠近 · 點毛線球讓牠去玩';$('time-label').textContent=world.isGoodnightMode?'GOODNIGHT · 晚安模式':'有貓在的，都是好日子';$('clock').textContent=new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});$('night').setAttribute('aria-pressed',world.isGoodnightMode);const nightLabel=$('night').querySelector?.('span');if(nightLabel)nightLabel.textContent=world.isGoodnightMode?'晚安中':'晚安燈';const hour=new Date().getHours();$('night').disabled=!started||!!world.close||!!world.rewardFood||(!world.isGoodnightMode&&hour>=6&&hour<20);$('night').title=world.isGoodnightMode?'開燈':'晚安燈 · 20:00–06:00';const flower=world.flowerCare,now=Math.max(Date.now(),flower.clock),lock=Math.max(0,Math.ceil((flower.lockedUntil-now)/1000)),due=now-flower.lastWateredAt>=CatRoom.FLOWER_RULES.intervalMs;const flowerDragging=drag?.type==='flower-water';$('flower-water').disabled=!flowerDragging&&(!started||world.interacting||lock>0);$('flower-status').textContent=flowerDragging?(flowerRemaining(drag)>0?`水量 ${Math.ceil(flowerRemaining(drag))} 秒`:'水用完了'):lock?`等 ${Math.floor(lock/60)}:${String(lock%60).padStart(2,'0')}`:due?'花口渴了':`約 ${Math.max(1,Math.ceil((CatRoom.FLOWER_RULES.intervalMs-(now-flower.lastWateredAt))/60000))} 分鐘`;$('flower-water').title=lock?'澆太多了，等倒數結束再澆':'拖水壺靠近花朵，自動出水最多 3 秒';$('flower-repair').disabled=!started||world.interacting||!world.flowerDamaged(now)||world.coins<10;$('flower-repair-status').textContent=world.flowerDamaged(now)?(world.coins<10?'金幣不足 · 10 Coins':'10 Coins · 髒亂需自行清理'):'花已恢復';if(!drag&&!world.wolf&&!world.close&&!world.rewardFood&&!world.storm?.thunderStarted&&(flower.wetFloor||flower.fallenLeaves))$('hint').textContent=flower.wetFloor&&flower.fallenLeaves?'點花盆下的水漬與旁邊的落葉花瓣，分別清理':flower.wetFloor?'點花盆下的水漬，擦乾地板':'點花盆旁的落葉和花瓣，把它們撿起';healthHud();}
+function hud(){const limits={hunger:20,mood:20,energy:20,bond:10,cleanliness:30},names={hunger:'飽足',mood:'心情',energy:'精力',bond:'親密',cleanliness:'潔淨'};for(const cat of world.cats)for(const key of Object.keys(limits)){const id=(cat.id==='hoya'?'hoya-':'')+key,value=Math.round(key==='cleanliness'?world.cleanliness:cat[key]),meter=$(id),label=meter.parentElement;if(label&&Number(label.dataset.until)<elapsed){delete label.dataset.delta;delete label.dataset.direction;delete label.dataset.until;}meter.value=value;$(`${id}-points`).textContent=`${value}/${limits[key]}`;meter.setAttribute('aria-label',`${defs[cat.id].name} ${names[key]} ${value}/${limits[key]}`);}const care=world.careBreakdown();$('care-value').textContent=care.overall;$('care-lumi').textContent=care.lumi;$('care-hoya').textContent=care.hoya;$('care-home').textContent=care.environment;const careDelta=$('care-delta');if(Number(careDelta.dataset.until)<elapsed){careDelta.className='';careDelta.textContent='';delete careDelta.dataset.until;}$('bells').textContent=Math.floor(world.bells);$('reward-open').disabled=!started||!!world.rewardFood;document.querySelectorAll('[data-reward]').forEach(b=>{b.disabled=!!world.rewardFood||world.bells<REWARD_FOODS[b.dataset.reward].price;});document.querySelectorAll('[data-cat]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.cat===world.selected);b.disabled=!!world.close||!!world.rewardFood;});$('back').hidden=!world.close;for(const key of ['food','toy','scoop'])$(key).disabled=world.interacting||!started;shopHud();const threatName=world.wolf&&({WOLF:'狼',DOG:'狗狗',BEAR:'熊'}[world.wolf.kind]||'動物'),rewardNames=world.rewardFood?(world.rewardFood.targets||[world.rewardFood.target]).map(id=>defs[id].name).join(' 和 '):'';$('hint').textContent=world.storm?.thunderStarted&&!world.storm.curtainClosed&&!world.storm.ending?'外面打雷了！點窗簾拉上，牠們才敢出來 ☔':world.rewardFood?`${rewardNames} 正在享用獎勵小禮物 ♡`:world.wolf?(world.wolf.kind==='DOG'?(world.wolf.happy?'狗狗很開心，正在搖尾巴。':`摸摸窗外的狗狗 5 下 · 還差 ${5-world.wolf.hits} 下`):`點窗外的${threatName}！還差 ${5-world.wolf.hits} 下就能趕走`):world.close?'慢慢滑過額頭與身體 · 太快會讓牠不舒服':drag?drag.type==='flower-water'?'靠近花朵自動出水 · 移開暫停 · 放開收起':drag.type==='scoop'?'在右下角貓砂盆來回鏟，每次移除一坨':drag.type==='food'?'拖到地毯附近的地板，放開餵食':drag.type==='reward'?'放到空曠地板，綠色時放開':'羽毛移到跳台上，引牠一層一層跳':'點貓咪靠近 · 點毛線球讓牠去玩';$('time-label').textContent=world.isGoodnightMode?'GOODNIGHT · 晚安模式':'有貓在的，都是好日子';$('clock').textContent=new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});$('night').setAttribute('aria-pressed',world.isGoodnightMode);const nightLabel=$('night').querySelector?.('span');if(nightLabel)nightLabel.textContent=world.isGoodnightMode?'晚安中':'晚安燈';const hour=new Date().getHours();$('night').disabled=!started||!!world.close||!!world.rewardFood||(!world.isGoodnightMode&&hour>=6&&hour<20);$('night').title=world.isGoodnightMode?'開燈':'晚安燈 · 20:00–06:00';const flower=world.flowerCare,now=Math.max(Date.now(),flower.clock),lock=Math.max(0,Math.ceil((flower.lockedUntil-now)/1000)),due=now-flower.lastWateredAt>=CatRoom.FLOWER_RULES.intervalMs;const flowerDragging=drag?.type==='flower-water';$('flower-water').disabled=!flowerDragging&&(!started||world.interacting||lock>0);$('flower-status').textContent=flowerDragging?(flowerRemaining(drag)>0?`水量 ${Math.ceil(flowerRemaining(drag))} 秒`:'水用完了'):lock?`等 ${Math.floor(lock/60)}:${String(lock%60).padStart(2,'0')}`:due?'花口渴了':`約 ${Math.max(1,Math.ceil((CatRoom.FLOWER_RULES.intervalMs-(now-flower.lastWateredAt))/60000))} 分鐘`;$('flower-water').title=lock?'澆太多了，等倒數結束再澆':'拖水壺靠近花朵，自動出水最多 3 秒';$('flower-repair').disabled=!started||world.interacting||!world.flowerDamaged(now)||world.bells<10;$('flower-repair-status').textContent=world.flowerDamaged(now)?(world.bells<10?'鈴鐺不足 · 10 枚鈴鐺':'10 枚鈴鐺 · 髒亂需自行清理'):'花已恢復';if(!drag&&!world.wolf&&!world.close&&!world.rewardFood&&!world.storm?.thunderStarted&&(flower.wetFloor||flower.fallenLeaves))$('hint').textContent=flower.wetFloor&&flower.fallenLeaves?'點花盆下的水漬與旁邊的落葉花瓣，分別清理':flower.wetFloor?'點花盆下的水漬，擦乾地板':'點花盆旁的落葉和花瓣，把它們撿起';healthHud();}
 function reportMediaFailure(error,requestedMode,sessionId){console.error('[Lumi & Hoya audio]',{error:error?.name||'Error',message:error?.message||String(error),src:(requestedMode===AUDIO_MODE.THREAT?dangerBgmMedia:bgmMedia)?.currentSrc||(requestedMode===AUDIO_MODE.THREAT?'danger_bgm.wav':'bgm.wav'),audioMode,activeThreatSessionId,requestedMode,sessionId});}
 function playMedia(media,requestedMode,sessionId=0){if(typeof media?.play!=='function'||document.hidden||pageAudioSuspended||requestedMode===AUDIO_MODE.THREAT&&(!validThreatAudio()||sessionId!==activeThreatSessionId))return;try{const playing=media.play();playing?.catch?.(error=>{if(requestedMode===AUDIO_MODE.THREAT&&sessionId===activeThreatSessionId)threatPlayFailedSession=sessionId;reportMediaFailure(error,requestedMode,sessionId);});}catch(error){if(requestedMode===AUDIO_MODE.THREAT&&sessionId===activeThreatSessionId)threatPlayFailedSession=sessionId;reportMediaFailure(error,requestedMode,sessionId);}}
 function ensureDangerGain(){
@@ -447,7 +692,7 @@ function stopMosquitoBuzz(){if(!mosquitoVoice)return;for(const node of [mosquito
 function syncMosquitoBuzz(){const wanted=world.mosquito&&!world.wolf&&!world.isGoodnightMode&&music&&!document.hidden&&!pageAudioSuspended&&!audioPaused;if(!wanted){stopMosquitoBuzz();mosquitoResumePending=false;return;}if(audio?.state!=='running'){stopMosquitoBuzz();if(!mosquitoResumePending&&elapsed-lastMosquitoResume>2){mosquitoResumePending=true;lastMosquitoResume=elapsed;unlock().then(()=>{mosquitoResumePending=false;if(world.mosquito)syncMosquitoBuzz();});}return;}if(mosquitoVoice)return;const agent=navigator.userAgent||'',mobile=navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod/i.test(agent)||/Macintosh/i.test(agent)&&navigator.maxTouchPoints>1,boost=mobile?1.5:1,osc=audio.createOscillator(),lfo=audio.createOscillator(),swell=audio.createOscillator(),gain=audio.createGain(),mod=audio.createGain(),swellMod=audio.createGain(),t=audio.currentTime;osc.type='sawtooth';osc.frequency.value=350;lfo.type='sine';lfo.frequency.value=7.2;swell.type='sine';swell.frequency.value=.38;gain.gain.value=.0044*boost;mod.gain.value=.0008*boost;swellMod.gain.value=.0015*boost;lfo.connect(mod);mod.connect(gain.gain);swell.connect(swellMod);swellMod.connect(gain.gain);osc.connect(gain);gain.connect(audio.destination);mosquitoVoice={osc,lfo,swell,gain,mod,swellMod};voices.add(osc);voices.add(lfo);voices.add(swell);osc.start(t);lfo.start(t);swell.start(t);}
 function ambientSound(type,id,critterId=null){if(document.hidden||pageAudioSuspended||audioPaused)return;if(type==='squeak'&&(!critterId||world.critter?.soundId!==critterId))return;if(type==='scoop'){haptic('scoop',8,.07);if(!music)return;}if(music&&audio?.state==='running'){sound(type,id,type!=='scoop');return;}pendingAmbientSound={type,id,critterId,expires:elapsed+4};}
 function flushAmbientSound(){if(document.hidden||pageAudioSuspended||audioPaused)return;const cue=pendingAmbientSound;if(!cue||elapsed>cue.expires){pendingAmbientSound=null;return;}if(cue.type==='squeak'&&(!cue.critterId||world.critter?.soundId!==cue.critterId)){pendingAmbientSound=null;return;}if(music&&!audioPaused&&audio?.state==='running'){pendingAmbientSound=null;sound(cue.type,cue.id,cue.type!=='scoop');}}
-function sound(type,id=world.selected,withHaptic=true){if(document.hidden||pageAudioSuspended||audioPaused)return;if(type==='angry')haptic('bite',[30,45,55],.8);if(type==='toy')haptic('toy',[10,35,10],.35);if(type==='land')haptic('land',12,.3);if(type==='scoop'&&withHaptic)haptic('scoop',8,.07);if(type==='thump')haptic('wolf',[20,25,30],.1);if(type==='swat')haptic('swat',[24,20,38],.55);if(!music||audioPaused||!audio||audio.state!=='running')return;if(type==='purr'){if(elapsed-lastPurr<.5)return;lastPurr=elapsed;}if(type==='ambulance'){for(let i=0;i<8;i++)tone(i%2?1040:760,.36,'triangle',.045,i*.36,i%2?760:1040);}if(type==='hide-dash'){tone(390,.13,'sine',.035,0,900);tone(720,.18,'triangle',.032,.11,280);}if(type==='water-flower'){tone(760,.12,'sine',.022,0,490);tone(620,.12,'sine',.019,.16,420);tone(820,.1,'sine',.016,.3,560);}if(type==='thunder')thunderSound();if(type==='plane'){tone(88,8,'triangle',.018,0,68);tone(132,8,'sine',.011,0,96);}if(type==='howl'){tone(320,1.4,'triangle',.065,0,510);tone(510,1.2,'sine',.055,.3,390);tone(390,.75,'sine',.045,1.2,560);}if(type==='bark'){tone(310,.16,'square',.055,0,190);tone(360,.18,'square',.05,.23,205);}if(type==='roar'){tone(105,1.2,'sawtooth',.075,0,62);tone(155,1.05,'triangle',.055,.12,82);}if(type==='mouse-flee'){tone(1250,.1,'square',.065,0,2200);tone(1700,.08,'triangle',.05,.11,2450);}if(type==='critter-hit'){tone(340,.06,'square',.055,0,120);tone(980,.08,'triangle',.035,.04,1500);}if(type==='gecko-call'){tone(2250,.055,'square',.035,0,1780);tone(2050,.06,'triangle',.03,.09,1540);}if(type==='gecko-scurry')tone(520,.045,'triangle',.018,0,760);if(type==='squeak'){tone(900,.13,'triangle',.078,0,1720);tone(1290,.1,'square',.045,.03,2050);tone(1020,.13,'triangle',.072,.2,1800);tone(1430,.09,'square',.04,.23,2160);}if(type==='drink'){tone(430,.09,'sine',.038,0,260);tone(570,.07,'triangle',.032,.13,330);tone(390,.1,'sine',.03,.28,230);}if(type==='dog-love'){tone(620,.12,'sine',.022);tone(820,.18,'sine',.018,.12);}if(type==='swat'){tone(115,.15,'square',.12,0,42);tone(720,.055,'triangle',.085,0,180);tone(1480,.04,'square',.045,.045,390);}if(type==='scoop'){for(let i=0;i<14;i++)tone(700+Math.random()*1800,.055,'triangle',.045,i*.045,180);}if(type==='thump')tone(150,.18,'triangle',.11,0,45);if(type==='jump')tone(220,.13,'sine',.027,0,440);if(type==='chirp'){tone(1900,.12,'sine',.021,0,2700);tone(2500,.08,'sine',.016,.15,2100);}if(type==='land')tone(95,.09,'sine',.026,0,55);if(type==='meow'){meowVoice(id);}if(type==='purr'){for(let i=0;i<7;i++){tone(86+i%2*12,.13,'triangle',.1,i*.09,72);tone(170,.12,'sine',.036,i*.09,145);}}if(type==='eat'){tone(190,.045,'triangle',.02,0,90);tone(260,.05,'triangle',.015,.06,110);}if(type==='toy'){tone(1800,.06,'sine',.025);tone(2300,.08,'sine',.016,.07);}if(type==='scratch'){for(let i=0;i<8;i++){tone(650+(i%3)*90,.055,'triangle',.048,i*.12,290);tone(1650+(i%2)*230,.032,'sawtooth',.016,i*.12,900);}}if(type==='coin'){const delay=Math.max(0,lastCoinDingTime-audio.currentTime);tone(880,.12,'sine',.026,delay);tone(1320,.2,'sine',.018,delay+.1);lastCoinDingTime=audio.currentTime+delay+.18;}if(type==='reward-sparkle'){tone(1250,.16,'sine',.026);tone(1850,.27,'sine',.022,.12);tone(2450,.32,'sine',.016,.25);}if(type==='angry'){tone(155,.3,'sawtooth',.018,0,80);}}
+function sound(type,id=world.selected,withHaptic=true){if(document.hidden||pageAudioSuspended||audioPaused)return;if(type==='angry')haptic('bite',[30,45,55],.8);if(type==='toy')haptic('toy',[10,35,10],.35);if(type==='land')haptic('land',12,.3);if(type==='scoop'&&withHaptic)haptic('scoop',8,.07);if(type==='thump')haptic('wolf',[20,25,30],.1);if(type==='swat')haptic('swat',[24,20,38],.55);if(!music||audioPaused||!audio||audio.state!=='running')return;if(type==='purr'){if(elapsed-lastPurr<.5)return;lastPurr=elapsed;}if(type==='ambulance'){for(let i=0;i<8;i++)tone(i%2?1040:760,.36,'triangle',.045,i*.36,i%2?760:1040);}if(type==='hide-dash'){tone(390,.13,'sine',.035,0,900);tone(720,.18,'triangle',.032,.11,280);}if(type==='water-flower'){tone(760,.12,'sine',.022,0,490);tone(620,.12,'sine',.019,.16,420);tone(820,.1,'sine',.016,.3,560);}if(type==='thunder')thunderSound();if(type==='plane'){tone(88,8,'triangle',.018,0,68);tone(132,8,'sine',.011,0,96);}if(type==='howl'){tone(320,1.4,'triangle',.065,0,510);tone(510,1.2,'sine',.055,.3,390);tone(390,.75,'sine',.045,1.2,560);}if(type==='bark'){tone(310,.16,'square',.055,0,190);tone(360,.18,'square',.05,.23,205);}if(type==='roar'){tone(105,1.2,'sawtooth',.075,0,62);tone(155,1.05,'triangle',.055,.12,82);}if(type==='mouse-flee'){tone(1250,.1,'square',.065,0,2200);tone(1700,.08,'triangle',.05,.11,2450);}if(type==='critter-hit'){tone(340,.06,'square',.055,0,120);tone(980,.08,'triangle',.035,.04,1500);}if(type==='gecko-call'){tone(2250,.055,'square',.035,0,1780);tone(2050,.06,'triangle',.03,.09,1540);}if(type==='gecko-scurry')tone(520,.045,'triangle',.018,0,760);if(type==='squeak'){tone(900,.13,'triangle',.078,0,1720);tone(1290,.1,'square',.045,.03,2050);tone(1020,.13,'triangle',.072,.2,1800);tone(1430,.09,'square',.04,.23,2160);}if(type==='drink'){tone(430,.09,'sine',.038,0,260);tone(570,.07,'triangle',.032,.13,330);tone(390,.1,'sine',.03,.28,230);}if(type==='dog-love'){tone(620,.12,'sine',.022);tone(820,.18,'sine',.018,.12);}if(type==='swat'){tone(115,.15,'square',.12,0,42);tone(720,.055,'triangle',.085,0,180);tone(1480,.04,'square',.045,.045,390);}if(type==='scoop'){for(let i=0;i<14;i++)tone(700+Math.random()*1800,.055,'triangle',.045,i*.045,180);}if(type==='thump')tone(150,.18,'triangle',.11,0,45);if(type==='jump')tone(220,.13,'sine',.027,0,440);if(type==='chirp'){tone(1900,.12,'sine',.021,0,2700);tone(2500,.08,'sine',.016,.15,2100);}if(type==='land')tone(95,.09,'sine',.026,0,55);if(type==='meow'){meowVoice(id);}if(type==='purr'){for(let i=0;i<7;i++){tone(86+i%2*12,.13,'triangle',.1,i*.09,72);tone(170,.12,'sine',.036,i*.09,145);}}if(type==='eat'){tone(190,.045,'triangle',.02,0,90);tone(260,.05,'triangle',.015,.06,110);}if(type==='toy'){tone(1800,.06,'sine',.025);tone(2300,.08,'sine',.016,.07);}if(type==='scratch'){for(let i=0;i<8;i++){tone(650+(i%3)*90,.055,'triangle',.048,i*.12,290);tone(1650+(i%2)*230,.032,'sawtooth',.016,i*.12,900);}}if(type==='bell'){const delay=Math.max(0,lastBellDingTime-audio.currentTime);tone(880,.12,'sine',.026,delay);tone(1320,.2,'sine',.018,delay+.1);lastBellDingTime=audio.currentTime+delay+.18;}if(type==='reward-sparkle'){tone(1250,.16,'sine',.026);tone(1850,.27,'sine',.022,.12);tone(2450,.32,'sine',.016,.25);}if(type==='angry'){tone(155,.3,'sawtooth',.018,0,80);}}
 function meowVoice(id){
  if(!music||audioPaused||document.hidden||!audio||audio.state!=='running')return;
  const f=id==='hoya'?610:420,d=id==='hoya'?.58:.82;
@@ -462,7 +707,12 @@ function screenPoint(e){const r=canvas.getBoundingClientRect();return {x:(e.clie
 function toWorld(p){return {x:(p.x-view.cx)/zoom+focus.x,y:(p.y-view.cy)/zoom+focus.y};}
 function sensitive(c,p){const x=p.x-c.x,y=p.y-c.y,tail=x>=13&&x<=25&&y>=-25&&y<=-7,lowerBelly=Math.abs(x)<=8&&y>=-3&&y<=4;return tail||lowerBelly;}
 function hit(c,p){const feet=c.y-(c.z||0)-(c.lift||0);return Math.abs(p.x-c.x)<22&&p.y>feet-44&&p.y<feet+8;}
-canvas.addEventListener('pointerdown',e=>{if(!started||drag||pointerId!==null)return;unlock().then(flushAmbientSound);pointerId=e.pointerId;canvas.setPointerCapture(e.pointerId);const p=screenPoint(e),q=toWorld(p);if(world.storm?.thunderStarted&&!world.storm.curtainClosed&&q.x>=8&&q.x<=127&&q.y>=18&&q.y<=156){world.closeStormCurtain();save();hud();return;}if(world.critter?.kind==='food-mouse'&&world.hitCritter(q.x,q.y))return;if(world.storm?.thunderStarted&&!world.storm.curtainClosed&&world.paintingAt(q.x,q.y)){openPaintingPanel();return;}if(world.hitFlies(q.x,q.y))return;if(world.storm?.thunderStarted&&!world.storm.curtainClosed)return;if(!world.interacting&&world.cleanFlowerAt(q.x,q.y)){save();hud();return;}if(world.resetObject(q.x,q.y)){save();hud();return;}if(world.hitMosquito(q.x,q.y))return;if(world.hitCritter(q.x,q.y))return;if(world.hitGecko(q.x,q.y))return;if(!world.interacting&&!world.cats.some(c=>hit(c,q))&&Math.abs(q.x-world.fountain.x)<22&&q.y>=world.fountain.y-40&&q.y<=world.fountain.y+6){world.refillWater();save();hud();return;}if(!world.interacting&&Math.hypot(q.x-world.yarn.x,q.y-world.yarn.y)<13){world.playYarn();return;}const flowerNote=!world.cats.some(c=>hit(c,q))&&wonders.inspect(world,q.x,q.y);if(flowerNote){notify(flowerNote,6);return;}if(world.paintingAt(q.x,q.y)){openPaintingPanel();return;}if(world.wolf){world.hitWolf(q.x,q.y);return;}if(world.close){const c=world.cats.find(c=>c.id===world.close);if(sensitive(c,toWorld(p)))world.rejectPet('不喜歡尾巴或下腹被碰','sensitive');stroke={...p,time:e.timeStamp};}else if(zoom<1.1){const target=[...world.cats].sort((a,b)=>b.y-a.y).find(c=>hit(c,toWorld(p)));if(target)world.touchCat(target.id);}});
+canvas.addEventListener('pointerdown',e=>{if(!started||drag||pointerId!==null)return;unlock().then(flushAmbientSound);pointerId=e.pointerId;canvas.setPointerCapture(e.pointerId);const p=screenPoint(e),q=toWorld(p);if(world.storm?.thunderStarted&&!world.storm.curtainClosed&&q.x>=8&&q.x<=127&&q.y>=18&&q.y<=156){world.closeStormCurtain();save();hud();return;}if(world.critter?.kind==='food-mouse'&&world.hitCritter(q.x,q.y))return;if(world.storm?.thunderStarted&&!world.storm.curtainClosed&&world.paintingAt(q.x,q.y)){openPaintingPanel();return;}if(world.hitFlies(q.x,q.y))return;if(world.storm?.thunderStarted&&!world.storm.curtainClosed)return;if(!world.interacting&&world.cleanFlowerAt(q.x,q.y)){save();hud();return;}if(world.resetObject(q.x,q.y)){save();hud();return;}if(world.hitMosquito(q.x,q.y))return;if(world.hitCritter(q.x,q.y))return;if(world.hitGecko(q.x,q.y))return;if(!world.interacting&&!world.cats.some(c=>hit(c,q))&&Math.abs(q.x-world.fountain.x)<22&&q.y>=world.fountain.y-40&&q.y<=world.fountain.y+6){world.refillWater();save();hud();return;}if(!world.interacting&&Math.hypot(q.x-world.yarn.x,q.y-world.yarn.y)<13){world.playYarn();return;}const flowerNote=!world.cats.some(c=>hit(c,q))&&wonders.inspect(world,q.x,q.y);if(flowerNote){notify(flowerNote,6);return;}if(world.ownsCollection('photos')&&!world.interacting&&q.x>=220&&q.x<=259&&q.y>=68&&q.y<=119){polaroidFeature?.openAlbum();return;}
+ if(!world.interacting&&!world.cats.some(c=>hit(c,q))){
+  const furniture=q.x>=101&&q.x<=140&&q.y>=184&&q.y<=235?'tree':q.x>=34&&q.x<=97&&q.y>=164&&q.y<=188?'hammock':q.x>=223&&q.x<=243&&q.y>=138&&q.y<=155?'projector':null;
+  if(furniture&&world.visitCollection(furniture))return;
+ }
+ if(world.paintingAt(q.x,q.y)){openPaintingPanel();return;}if(world.wolf){world.hitWolf(q.x,q.y);return;}if(world.close){const c=world.cats.find(c=>c.id===world.close);if(sensitive(c,toWorld(p)))world.rejectPet('不喜歡尾巴或下腹被碰','sensitive');stroke={...p,time:e.timeStamp};}else if(zoom<1.1){const target=[...world.cats].sort((a,b)=>b.y-a.y).find(c=>hit(c,toWorld(p)));if(target)world.touchCat(target.id);}});
 canvas.addEventListener('pointermove',e=>{if(e.pointerId!==pointerId||!stroke||!world.close)return;const p=screenPoint(e),c=world.cats.find(c=>c.id===world.close),distance=Math.hypot(p.x-stroke.x,p.y-stroke.y),dt=Math.max(.008,(e.timeStamp-stroke.time)/1000);if(sensitive(c,toWorld(p))){world.rejectPet('不喜歡尾巴或下腹被碰','sensitive');}else if(hit(c,toWorld(p))&&hit(c,toWorld(stroke))){if(world.pet(distance,distance/dt))particles.push({x:p.x,y:p.y,life:1.4,kind:'heart'});if(c.state==='pet-happy'&&distance>0)haptic('pet',8,.22);}stroke={...p,time:e.timeStamp};});
 function stopStroke(e){if(e.pointerId!==pointerId)return;stroke=null;pointerId=null;try{navigator.vibrate?.(0);}catch{}}
 for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,stopStroke);
@@ -470,7 +720,7 @@ function dragStart(e,type){if(!started||world.interacting||drag||pointerId!==nul
 function offsetTool(p,type){return type==='food'?p:{x:p.x-22,y:p.y+18};}
  for(const type of ['food','toy','scoop']){const source=$(type);source.addEventListener('pointerdown',e=>dragStart(e,type));source.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;if(world.interacting){drag=null;world.toy=null;return;}e.preventDefault();const pointer=screenPoint(e),shown=offsetTool(pointer,type),p=toWorld(shown);if(type==='toy'){p.x=clamp(p.x,world.floorBounds.left+2,world.floorBounds.right-2);p.y=clamp(p.y,20,world.floorBounds.bottom);}Object.assign(drag,shown,{inside:p.x>=world.floorBounds.left&&p.x<=world.floorBounds.right&&p.y>=205&&p.y<=world.floorBounds.bottom});if(type==='toy'){if(drag.lastToyPoint&&Math.hypot(p.x-drag.lastToyPoint.x,p.y-drag.lastToyPoint.y)>2)drag.toyMovingUntil=world.time+.35;drag.lastToyPoint=p;world.toy=world.toyAt(p.x,p.y);if(world.toy)world.toy.movingUntil=drag.toyMovingUntil||-1;drag.inside=!!world.toy;if(world.toy&&elapsed-lastBell>.35){lastBell=elapsed;sound('toy');}}else if(type==='scoop'){const over=p.x>=world.litter.x-23&&p.x<=world.litter.x+25&&p.y>=world.litter.y-17&&p.y<=world.litter.y+21;drag.inside=over;if(over&&!drag.attempted){drag.attempted=true;drag.session=world.beginLitterCleaning();}if(over&&drag.session){if(drag.lastWorld){drag.distance=(drag.distance||0)+Math.hypot(p.x-drag.lastWorld.x,p.y-drag.lastWorld.y);while(drag.distance>=15&&drag.session.progress<drag.session.required){drag.distance-=15;world.scoopLitter(drag.session);}}drag.lastWorld=p;}else drag.lastWorld=null;}});source.addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;const shown=offsetTool(screenPoint(e),type),p=toWorld(shown);if(type==='food'){if(world.dropFood(p.x,p.y))sound('toy');else if(world.foods.length>=2)notify('房間最多放兩盤。');else notify('放在地毯附近的地板上就可以了。');}else if(type==='scoop'&&drag.session&&drag.session.progress<drag.session.required)notify(`再擦 ${drag.session.required-drag.session.progress} 下就乾淨了。`);world.toy=null;drag=null;save();hud();});for(const event of ['pointercancel','lostpointercapture'])source.addEventListener(event,()=>{if(drag?.source===source){drag=null;world.toy=null;hud();}});}
 function closeRewardPanel(){const panel=$('reward-panel');panel.hidden=true;$('reward-open').setAttribute('aria-expanded','false');}
-$('reward-open').onclick=()=>{if(!started||world.rewardFood)return;closePaintingPanel();const panel=$('reward-panel'),open=panel.hidden;panel.hidden=!open;$('reward-open').setAttribute('aria-expanded',String(open));};
+$('reward-open').onclick=()=>{if(!started||world.rewardFood)return;closePaintingPanel();const panel=$('reward-panel'),open=panel.hidden;panel.hidden=!open;$('reward-open').setAttribute('aria-expanded',String(open));if(open)shopHud();};
 function flowerDropAt(point){const p=toWorld(point);return point.x>=0&&point.x<=view.width&&point.y>=0&&point.y<=view.height&&p.x>=-32&&p.x<=8&&p.y>=150&&p.y<=199;}
 function flowerRemaining(d,now=performance.now()){return Math.max(0,d.waterRemaining-(d.flowStartedAt===null?0:(now-d.flowStartedAt)/1000));}
 function updateFlowerFlow(d,now=performance.now()){if(d.flowStartedAt===null)return;const used=Math.min(d.waterRemaining,Math.max(0,(now-d.flowStartedAt)/1000));d.waterRemaining-=used;if(d.spills)world.recordFlowerSpill(used);d.flowStartedAt=d.waterRemaining>0?now:null;}
@@ -481,18 +731,28 @@ flowerTool.addEventListener('pointermove',e=>{if(drag?.type!=='flower-water'||dr
 flowerTool.addEventListener('pointerup',e=>{if(drag?.type!=='flower-water'||drag.id!==e.pointerId)return;finishFlowerDrag();hud();});
 for(const event of ['pointercancel','lostpointercapture'])flowerTool.addEventListener(event,()=>{if(drag?.source===flowerTool){finishFlowerDrag();hud();}});
 $('flower-repair').onclick=()=>{if(!started||world.interacting)return;if(world.repairFlower()){save();closeRewardPanel();}hud();};
-$('seasonal-bed-buy').onclick=()=>{if(world.purchaseSeasonalBed()){save();closeRewardPanel();}hud();};
-$('deworm-buy').onclick=()=>{if(!started)return;if(world.useDewormer()){save();closeRewardPanel();}else notify('請確認金幣與照護狀態；生病時請先送急診。');hud();};
-$('emergency-buy').onclick=()=>{if(!started)return;if(world.sendEmergency()){save();closeRewardPanel();}else notify('請選取生病的貓咪，並準備 60 金幣。');hud();};
-$('care-alert').onclick=()=>{if(!started)return;const id=$('care-alert').dataset.cat;if(!defs[id])return;world.close=null;world.selected=id;const c=world.current;if(c.health.sick){closePaintingPanel();$('reward-panel').hidden=false;$('reward-open').setAttribute('aria-expanded','true');}else notify(world.healthHint(c));hud();};
+$('deworm-buy').onclick=()=>{if(!started)return;if(world.useDewormer()){save();closeRewardPanel();}else notify('貓咪生病時，請先完成房間照護。');hud();};
+$('shop-close').onclick=closeRewardPanel;
+$('painting-shop').onclick=openPaintingPanel;
+$('bed-rental').onclick=()=>{if(world.purchaseSeasonalBed('rental')){save();hud();closeRewardPanel();}};
+$('care-alert').onclick=()=>{
+ if(!started)return;
+ const id=$('care-alert').dataset.cat,c=world.cats.find(cat=>cat.id===id);
+ if(!c)return;
+ if(world.close)world.leave();
+ world.selected=id;
+ if(c.health.sick)showCare(id);
+ else notify(world.healthHint(c));
+ hud();
+};
 function closePaintingPanel(){$('painting-panel').hidden=true;}
-function renderPaintingPanel(){const host=$('painting-panel').querySelector('div'),nodes=[];paintingNames.forEach((name,index)=>{if(index===0||index===6){const title=document.createElement('strong');title.textContent=index===0?'世界名畫':'角色與貓咪';nodes.push(title);}const button=document.createElement('button'),thumb=paintingThumbnail(index),text=document.createElement('span'),price=document.createElement('small');button.type='button';button.dataset.painting=String(index);text.textContent=name;price.textContent=`${PAINTING_PRICE} Coins`;text.appendChild(price);button.append(thumb,text);button.setAttribute('aria-current',String(index===world.paintingIndex));button.disabled=index!==world.paintingIndex&&world.coins<PAINTING_PRICE;button.onclick=()=>{if(world.selectPainting(index)){save();closePaintingPanel();}hud();};nodes.push(button);});host.replaceChildren(...nodes);}
-function openPaintingPanel(){closeRewardPanel();renderPaintingPanel();$('painting-panel').hidden=false;notify(`選一幅想掛的像素畫，更換一次 ${PAINTING_PRICE} Coins。`);}
+function renderPaintingPanel(){const host=$('painting-panel').querySelector('div'),nodes=[];paintingNames.forEach((name,index)=>{if(index===0||index===6){const title=document.createElement('strong');title.textContent=index===0?'世界名畫':'角色與貓咪';nodes.push(title);}const button=document.createElement('button'),thumb=paintingThumbnail(index),text=document.createElement('span'),price=document.createElement('small');button.type='button';button.dataset.painting=String(index);text.textContent=name;price.textContent=`${PAINTING_PRICE} 枚鈴鐺`;text.appendChild(price);button.append(thumb,text);button.setAttribute('aria-current',String(index===world.paintingIndex));button.disabled=index!==world.paintingIndex&&world.bells<PAINTING_PRICE;button.onclick=()=>{if(world.selectPainting(index)){save();closePaintingPanel();}hud();};nodes.push(button);});host.replaceChildren(...nodes);}
+function openPaintingPanel(){closeRewardPanel();renderPaintingPanel();$('painting-panel').hidden=false;notify(`選一幅想掛的像素畫，更換一次 ${PAINTING_PRICE} 枚鈴鐺。`);}
 document.querySelectorAll('[data-reward]').forEach(source=>{
- source.addEventListener('pointerdown',e=>{const kind=source.dataset.reward,item=REWARD_FOODS[kind];if(!started||world.rewardFood||drag||pointerId!==null)return;if(world.coins<item.price){notify(`金幣不足，${item.name}需要 ${item.price} Coins。`);return;}e.preventDefault();unlock();source.setPointerCapture(e.pointerId);drag={type:'reward',kind,id:e.pointerId,source,...screenPoint(e),inside:false};source.setAttribute('aria-pressed','true');notify(`把${item.name}拖到房間空曠的地板。`);hud();});
+ source.addEventListener('pointerdown',e=>{const kind=source.dataset.reward,item=REWARD_FOODS[kind];if(!started||world.rewardFood||drag||pointerId!==null)return;if(world.bells<item.price){notify(`鈴鐺不足，${item.name}需要 ${item.price} 枚鈴鐺。`);return;}e.preventDefault();unlock();source.setPointerCapture(e.pointerId);drag={type:'reward',kind,id:e.pointerId,source,...screenPoint(e),inside:false};source.setAttribute('aria-pressed','true');notify(`把${item.name}拖到房間空曠的地板。`);hud();});
  source.addEventListener('pointermove',e=>{if(drag?.type!=='reward'||drag.source!==source||e.pointerId!==drag.id)return;e.preventDefault();const shown=screenPoint(e),p=toWorld(shown);Object.assign(drag,shown,{inside:world.validFloorDrop(p.x,p.y)});hud();});
- source.addEventListener('pointerup',e=>{if(drag?.type!=='reward'||drag.source!==source||e.pointerId!==drag.id)return;const shown=screenPoint(e),p=toWorld(shown),placed=drag.inside&&world.placeRewardFood(drag.kind,p.x,p.y);source.setAttribute('aria-pressed','false');drag=null;if(placed){closeRewardPanel();syncAudioToGameState();save();}else notify('請放在空曠地板；取消或無效位置不會扣 Coins。');hud();});
- for(const type of ['pointercancel','lostpointercapture'])source.addEventListener(type,()=>{if(drag?.source===source){source.setAttribute('aria-pressed','false');drag=null;notify('已取消，Coins 沒有扣除。');hud();}});
+ source.addEventListener('pointerup',e=>{if(drag?.type!=='reward'||drag.source!==source||e.pointerId!==drag.id)return;const shown=screenPoint(e),p=toWorld(shown),placed=drag.inside&&world.placeRewardFood(drag.kind,p.x,p.y);source.setAttribute('aria-pressed','false');drag=null;if(placed){closeRewardPanel();syncAudioToGameState();save();}else notify('請放在空曠地板；取消或無效位置不會扣 枚鈴鐺。');hud();});
+ for(const type of ['pointercancel','lostpointercapture'])source.addEventListener(type,()=>{if(drag?.source===source){source.setAttribute('aria-pressed','false');drag=null;notify('已取消，枚鈴鐺 沒有扣除。');hud();}});
 });
 $('start').onclick=()=>{started=true;pageAudioSuspended=false;threatAudioPermission=null;resetDangerBgm();if(stormDebug)world.startStorm();if(skyDebug){world.outdoorNight=true;world.meteor={age:0,x:43,y:46};world.firework={age:0,x:83,y:68,color:1};}if(scratchDebug){world.messyObjects.catTree=false;const c=world.cats[0];Object.assign(c,{x:57,y:253,tx:57,ty:253,level:0,z:0,lift:0,goal:null,facing:-1});world.set(c,'scratch-tree',999);}if(rollDebug)world.cats.forEach((c,i)=>{Object.assign(c,{x:i?170:108,y:263,tx:i?170:108,ty:263,level:0,z:0,lift:0,goal:null});world.set(c,'reward-roll',999);});if(pawDebug){world.bird={phase:'perch',age:0,id:world.time,direction:1,variant:0,kind:'bird',perchY:80,pawAt:999,pawDone:true,watcher:'hoya'};const c=world.cats.find(cat=>cat.id==='hoya');Object.assign(c,{x:92,y:258,tx:92,ty:258,level:4,z:110,lift:0,goal:null,facing:-1,windowIntent:'bird'});world.set(c,'window-paw',999);}try{music=localStorage.getItem('lh-muted')!=='true';}catch{music=true;}soundHud();resumePageAudio().then(ready=>{if(ready){bgmClock=0;sound('meow');}});$('intro').classList.add('leaving');setTimeout(()=>$('intro').hidden=true,750);notify(stormDebug?'雨雲正聚集，留意窗外。':scratchDebug?'Lumi 正在示範抓高高的跳台柱。':rollDebug?'Lumi 和 Hoya 正在開心翻肚打滾。':pawDebug?'Hoya 正在右側窗台伸手拍小鳥。':'歡迎回家。點點 Lumi 或 Hoya 打個招呼。');hud();};
 $('music').onclick=()=>{music=!music;if(music)resumePageAudio().then(ready=>{if(ready){bgmClock=0;sound('meow');}});else stopAudio();soundHud();try{localStorage.setItem('lh-muted',String(!music));}catch{}};
@@ -509,7 +769,7 @@ document.querySelectorAll('[data-cat]').forEach(button=>button.onclick=()=>{if(w
 $('night').onclick=()=>{world.toggleNight();if(world.isGoodnightMode){stopRain(true);stopThunder();}syncAudioToGameState();syncRain();save();hud();};
 document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){finishFlowerDrag();pauseSimulation();drag=null;world.toy=null;stroke=null;pointerId=null;suspendPageAudio();startHiddenStormClock();}else{resumeSimulation();resumePageAudio();}});addEventListener('pageshow',()=>{resumeSimulation();resumePageAudio();});addEventListener('pagehide',()=>{finishFlowerDrag();pauseSimulation();suspendPageAudio();startHiddenStormClock();});
 let lastAmbulanceSound=null;
-function frame(t){let rawDt=last?Math.max(0,(t-last)/1000):0;const wallNow=Date.now(),gap=Math.max(rawDt,Math.max(0,(wallNow-lastWallAt)/1000));lastWallAt=wallNow;if(started&&!simulationPaused&&!document.hidden&&gap>CatRoom.OFFLINE_RULES.foregroundGapSeconds){world.applyOffline(wallNow-gap*1000,wallNow);rawDt=0;save();}const dt=Math.min(.05,rawDt);last=t;if(!document.hidden){world.processBondTime(wallNow);elapsed+=simulationPaused?0:rawDt;const threatBefore=world.wolf;if(started&&!simulationPaused)world.update(dt,new Date().getHours(),rawDt);else world.outdoorNight=new Date().getHours()>=18||new Date().getHours()<6;if(started&&!simulationPaused){if(world.ambulance&&world.ambulance!==lastAmbulanceSound){sound('ambulance');lastAmbulanceSound=world.ambulance;}else if(!world.ambulance)lastAmbulanceSound=null;}if(world.wolf!==threatBefore)threatAudioPermission=world.wolf||null;if(!world.wolf)threatAudioPermission=null;syncAudioToGameState();syncMosquitoBuzz();flushAmbientSound();audioTick(dt);for(const event of world.events.splice(0)){if(event.type==='squeak'||event.type==='gecko-call'||event.type==='scoop')ambientSound(event.type,event.id,event.critterId);else sound(event.type,event.id);if(event.text)notify(event.text,event.type==='dream'?7.2:3.5);if(event.type==='stat-feedback'){showStatFeedback(event);hud();}if(event.type==='coin'&&event.amount){showCoinGain(event.amount);particles.push({x:200,y:40,life:1.4,kind:'coin'});save();hud();}if(event.type==='reward-heart'){const c=world.cats.find(cat=>cat.id===event.id),feet=c?c.y-(c.z||0)-(c.lift||0):250;particles.push({x:(c.x-focus.x)*zoom+view.cx+(Math.random()-.5)*14,y:(feet-35-focus.y)*zoom+view.cy,life:1.4,kind:'heart'});}if(event.type==='dog-love')particles.push({x:79+(Math.random()-.5)*10,y:98,life:1.4,kind:'heart'});if(event.type==='clean-mess'){const at={plant:[-14,184],curtain:[70,90],catTree:[28,258],lamp:[205,140],litter:[world.litter.x-43,world.litter.y+3],water:[world.fountain.x+22,world.fountain.y+3],wetFloor:[-16,201],fallenLeaves:[3,203]}[event.id]||[120,250];for(let i=0;i<4;i++)particles.push({x:(at[0]-focus.x)*zoom+view.cx+(i-1.5)*5,y:(at[1]-focus.y)*zoom+view.cy+i%2*4,life:1+i*.12,kind:'coin'});save();hud();}}render(dt);if(elapsed>noteUntil)$('note').classList.remove('visible');if(elapsed-lastHud>.2){hud();lastHud=elapsed;}if(started&&elapsed-lastSave>5){save();lastSave=elapsed;}}else stopMosquitoBuzz();requestAnimationFrame(frame);}
+function frame(t){let rawDt=last?Math.max(0,(t-last)/1000):0;const wallNow=Date.now(),gap=Math.max(rawDt,Math.max(0,(wallNow-lastWallAt)/1000));lastWallAt=wallNow;if(started&&!simulationPaused&&!document.hidden&&gap>CatRoom.OFFLINE_RULES.foregroundGapSeconds){world.applyOffline(wallNow-gap*1000,wallNow);rawDt=0;save();}const dt=Math.min(.05,rawDt);last=t;if(!document.hidden){world.processBondTime(wallNow);elapsed+=simulationPaused?0:rawDt;world.hasAlbumPhotos=!!polaroidFeature?.manager.state.photos.length;const threatBefore=world.wolf;if(started&&!simulationPaused)world.update(dt,new Date().getHours(),rawDt);else world.outdoorNight=new Date().getHours()>=18||new Date().getHours()<6;if(started&&!simulationPaused){if(world.ambulance&&world.ambulance!==lastAmbulanceSound){sound('ambulance');lastAmbulanceSound=world.ambulance;}else if(!world.ambulance)lastAmbulanceSound=null;}if(world.wolf!==threatBefore)threatAudioPermission=world.wolf||null;if(!world.wolf)threatAudioPermission=null;syncAudioToGameState();syncMosquitoBuzz();flushAmbientSound();audioTick(dt);for(const event of world.events.splice(0)){if(event.type==='squeak'||event.type==='gecko-call'||event.type==='scoop')ambientSound(event.type,event.id,event.critterId);else sound(event.type,event.id);if(event.text)notify(event.text,event.type==='dream'?7.2:3.5);if(event.type==='stat-feedback'){showStatFeedback(event);hud();}if(event.type==='bell'&&event.amount){showBellGain(event.amount);particles.push({x:200,y:40,life:1.4,kind:'bell'});save();hud();}if(event.type==='reward-heart'){const c=world.cats.find(cat=>cat.id===event.id),feet=c?c.y-(c.z||0)-(c.lift||0):250;particles.push({x:(c.x-focus.x)*zoom+view.cx+(Math.random()-.5)*14,y:(feet-35-focus.y)*zoom+view.cy,life:1.4,kind:'heart'});}if(event.type==='dog-love')particles.push({x:79+(Math.random()-.5)*10,y:98,life:1.4,kind:'heart'});if(event.type==='clean-mess'){const at={plant:[-14,184],curtain:[70,90],catTree:[28,258],lamp:[205,140],litter:[world.litter.x-43,world.litter.y+3],water:[world.fountain.x+22,world.fountain.y+3],wetFloor:[-16,201],fallenLeaves:[3,203]}[event.id]||[120,250];for(let i=0;i<4;i++)particles.push({x:(at[0]-focus.x)*zoom+view.cx+(i-1.5)*5,y:(at[1]-focus.y)*zoom+view.cy+i%2*4,life:1+i*.12,kind:'bell'});save();hud();}}render(dt);drawDialogPortraits();if(elapsed>noteUntil)$('note').classList.remove('visible');if(elapsed-lastHud>.2){hud();lastHud=elapsed;}if(started&&elapsed-lastSave>5){save();lastSave=elapsed;}}else stopMosquitoBuzz();requestAnimationFrame(frame);}
 hud();requestAnimationFrame(frame);
 })();
 
