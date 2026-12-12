@@ -9,10 +9,10 @@ function happyHead(c,openSmile=false){const p=palette[c.id],earTwitch=0;
  poly([[-12,-5],[-12,-15+earTwitch],[-5,-11],[5,-11],[11,-15],[12,-4]],p.shade);
  poly([[-11,-6],[-10,-13+earTwitch],[-4,-9]],p.dark);poly([[5,-9],[10,-13],[11,-5]],p.dark);
  poly([[-10,-8],[-10,-11+earTwitch],[-7,-9]],p.ear);poly([[7,-9],[9,-11],[10,-7]],p.ear);
- oval(0,-2,c.id==='hoya'?14:13,c.id==='hoya'?11:10,p.fur);rect(-13,-5,2,7,p.shade);rect(11,-4,2,6,p.shade);
- if(p.coat)MyCats.markings(p,oval,rect);else if(c.id==='lumi'){oval(0,-1,10,8,p.dark);rect(-12,2,3,3,p.fur);rect(10,2,3,3,p.fur);rect(-9,8,18,2,p.light);rect(-7,10,14,2,p.light);rect(-4,12,8,2,p.fur);}else{oval(0,4,11,5,p.light);rect(-7,-10,14,2,'#e9c38b');rect(-4,-9,2,3,p.shade);rect(2,-9,2,3,p.shade);}
- for(const x of [-7,4]){if(c.id==='lumi'){const ink='#234e70';rect(x-3,-3,2,3,ink);rect(x-2,-5,2,2,ink);rect(x,-6,3,2,ink);rect(x+3,-5,2,2,ink);rect(x+4,-3,2,3,ink);}else{line(x-3,-2,x+1,-6,p.dark,2);line(x+1,-6,x+5,-2,p.dark,2);}}
- rect(-1,2,3,2,c.id==='lumi'?'#302b29':p.nose);
+ oval(0,-2,p.art==='hoya'?14:13,p.art==='hoya'?11:10,p.fur);rect(-13,-5,2,7,p.shade);rect(11,-4,2,6,p.shade);
+ if(p.coat)MyCats.markings(p,oval,rect);else if(p.art==='lumi'){oval(0,-1,10,8,p.dark);rect(-12,2,3,3,p.fur);rect(10,2,3,3,p.fur);rect(-9,8,18,2,p.light);rect(-7,10,14,2,p.light);rect(-4,12,8,2,p.fur);}else{oval(0,4,11,5,p.light);rect(-7,-10,14,2,'#e9c38b');rect(-4,-9,2,3,p.shade);rect(2,-9,2,3,p.shade);}
+ for(const x of [-7,4]){if(p.art==='lumi'){const ink='#234e70';rect(x-3,-3,2,3,ink);rect(x-2,-5,2,2,ink);rect(x,-6,3,2,ink);rect(x+3,-5,2,2,ink);rect(x+4,-3,2,3,ink);}else{line(x-3,-2,x+1,-6,p.dark,2);line(x+1,-6,x+5,-2,p.dark,2);}}
+ rect(-1,2,3,2,p.art==='lumi'?'#302b29':p.nose);
  if(openSmile){poly([[-4,5],[4,5],[3,9],[0,11],[-3,9]],'#604c49');rect(-2,8,4,2,'#d5908c');}else{rect(0,4,1,2,p.nose);line(-4,5,-2,7,p.nose);line(-2,7,2,7,p.nose);line(2,7,4,5,p.nose);}
  line(-9,4,-16,3,'#f8e9cc');line(9,4,16,3,'#f8e9cc');}
 // Root stays attached. Successive tail joints bend with a delayed, independent rhythm.
@@ -26,7 +26,7 @@ function rollTail(p,l,t){
   x=nx;y=ny;
  }
 }
-function roll(c,t){const p=palette[c.id],l=c.id==='lumi',phase=t*(l?2.5:2.2)+(l?0:1.7),wave=Math.sin(phase),openSmile=Math.sin(t*2+(l?0:1.2))>.15;
+function roll(c,t){const p=palette[c.id],l=p.art==='lumi',phase=t*(l?2.5:2.2)+(l?0:1.7),wave=Math.sin(phase),openSmile=Math.sin(t*2+(l?0:1.2))>.15;
  g.save();g.translate(c.x,c.y);oval(0,1,30,3,'#79694d25');
  // Torso and floor contact remain fixed; only articulated parts move.
 // Independent limb layouts; head stays attached to the shoulder on each side.
@@ -54,7 +54,7 @@ function backHead(p,l,y){
  oval(0,y-2,l?13:14,l?10:11,p.fur);rect(-13,y-5,2,7,p.shade);rect(11,y-4,2,6,p.shade);
  if(p.coat)MyCats.markings(p,oval,rect,0,y);else if(l){rect(-10,y+5,20,3,p.light);rect(-12,y+2,3,3,p.light);rect(9,y+2,3,3,p.light);}else{rect(-6,y-10,12,2,p.shade);rect(-3,y-8,6,4,p.shade);rect(-2,y-7,3,2,p.dark);}
 }
-function back(c,t,standing=false,target=null){const p=palette[c.id],l=c.id==='lumi';g.save();g.translate(c.x,c.y);oval(0,2,17,3,'#79694d25');
+function back(c,t,standing=false,target=null){const p=palette[c.id],l=p.art==='lumi';g.save();g.translate(c.x,c.y);oval(0,2,17,3,'#79694d25');
 if(standing){
  rect(-9,-14,6,15,p.shade);rect(3,-14,6,15,p.fur);rect(-11,-1,9,4,p.light);rect(2,-1,9,4,p.light);
  poly([[-8,-40],[-11,-31],[-10,-20],[-13,-12],[-10,-6],[9,-6],[12,-12],[9,-22],[10,-33],[7,-40]],p.shade);
@@ -77,7 +77,7 @@ if(standing){const open=Math.sin(t*6)>0; // shoulder on visitor's side reaches; 
  poly([[8,-34],[13,-35],[20,-43],[17,-47],[11,-41],[6,-40]],p.shade);oval(19,-45,4,3,p.light);
 }g.restore();}
 
-function scratch(c){const p=palette[c.id],l=c.id==='lumi',t=c.age+(l?0:1.3),stretch=(1-Math.cos(t*2))*1.6;
+function scratch(c){const p=palette[c.id],l=p.art==='lumi',t=c.age+(l?0:1.3),stretch=(1-Math.cos(t*2))*1.6;
  g.save();g.translate(c.x,c.y);oval(3,2,18,3,'#79694d25');
  // Thick curved tail, planted hind feet, and a rounded rump carry the stretch.
  for(let i=0;i<12;i++){const u=i/11;oval(11+17*u,-8-8*u+Math.sin(u*Math.PI)*3+Math.sin(t*1.8-u)*u*1.5,l?3.5:3,l?3.5:3,i>8?p.dark:p.fur);}
