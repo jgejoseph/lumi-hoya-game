@@ -295,3 +295,28 @@ footer nav small,footer nav .photo-open small,#flower-status {
   .brand-english { display: none; }
   #flower-status { white-space: nowrap; }
 }
+
+#reward-panel .shop-grid button { touch-action: pan-y; }
+#reward-panel [aria-pressed="false"][data-owned="true"] { background: #f5edde; color: #584b40; }
+#floating-treat, #cancel-treat {
+ position: absolute;
+ z-index: 8;
+ background: #fff9ee;
+ border: 1px solid #b8ac93;
+ box-shadow: 0 3px 9px #422c1926;
+}
+#floating-treat {
+ width: 52px;
+ height: 52px;
+ transform: translate(-50%, -50%);
+ border-radius: 50%;
+ font-size: 26px;
+ touch-action: none;
+}
+#cancel-treat {
+ right: 8px;
+ bottom: 8px;
+ padding: 6px 12px;
+ border-radius: 12px;
+ font-size: 14px;
+}

@@ -204,7 +204,10 @@ class World{
   else{if(c.state!=='play')this.set(c,'play');const rewardAllowed=c.energy>2&&c.anger<10&&!(c.playRestUntil>Date.now());if(rewardAllowed&&this.playEnergy(c,dt,actionId)&&this.time-c.rewardAt>10){c.rewardAt=this.time;this.emit('toy',null,c);}}
  }
  constructor(saved,random=Math.random){
- this.random=random;this.cats=[freshCat('lumi'),freshCat('hoya')];this.selected='lumi';this.treeHidden=saved?.treeHidden===true;this.bells=40;this.collection={};this.dailyChoices={};this.careHistory={week:careWeek(Date.now()),free:0};this.dailyBellRewards=freshDailyBellRewards();this.seasonalBed={...EMPTY_BED};this.seasonalBedDaily={date:localDayKey(),lumiRewarded:false,hoyaRewarded:false,pairBonusRewarded:false};this.water=15;this.isGoodnightMode=false;this.messyObjects=Object.fromEntries(MESS_KEYS.map(key=>[key,false]));Object.defineProperties(this,{night:{get:()=>this.isGoodnightMode,set:value=>{this.isGoodnightMode=!!value;}},manualNight:{get:()=>this.isGoodnightMode,set:value=>{this.isGoodnightMode=value===true;}},plantKnocked:{get:()=>this.messyObjects.plant,set:value=>{this.messyObjects.plant=!!value;}},lampKnocked:{get:()=>this.messyObjects.lamp,set:value=>{this.messyObjects.lamp=!!value;}}});this.outdoorNight=false;this.close=null;this.events=[];this.foods=[];this.foodSerial=0;this.rewardFood=null;this.rewardSerial=0;this.toy=null;this.time=0;this.nextScratch=120+this.visualRandom()*80;this.nextCuriosity=55+this.visualRandom()*45;this.poops=0;this.fliesActive=false;this.nextFliesAt=0;this.paintingIndex=0;this.lastThreat='';this.lastChaosEvaluationAt=Date.now();this.nextMischief=180;this.nextBird=18;this.nextPlane=45+random()*45;this.nextWolf=80+random()*65;this.nextMeteor=45;this.meteor=null;this.nextFirework=150+random()*120;this.firework=null;this.critterSerial=0;this.nextYarnPlay=90;this.nextCritter=120;this.nextMosquito=100;this.nextGecko=180+random()*180;this.mosquito=null;this.gecko=null;
+ this.random=random;this.cats=[freshCat('lumi'),freshCat('hoya')];this.selected='lumi';this.stowed={...saved?.stowed};
+ if(saved?.treeHidden)this.stowed.tree=true;
+ this.pendingTreat=Object.hasOwn(REWARD_FOODS,saved?.pendingTreat)?saved.pendingTreat:null;
+ this.bells=40;this.collection={};this.dailyChoices={};this.careHistory={week:careWeek(Date.now()),free:0};this.dailyBellRewards=freshDailyBellRewards();this.seasonalBed={...EMPTY_BED};this.seasonalBedDaily={date:localDayKey(),lumiRewarded:false,hoyaRewarded:false,pairBonusRewarded:false};this.water=15;this.isGoodnightMode=false;this.messyObjects=Object.fromEntries(MESS_KEYS.map(key=>[key,false]));Object.defineProperties(this,{night:{get:()=>this.isGoodnightMode,set:value=>{this.isGoodnightMode=!!value;}},manualNight:{get:()=>this.isGoodnightMode,set:value=>{this.isGoodnightMode=value===true;}},plantKnocked:{get:()=>this.messyObjects.plant,set:value=>{this.messyObjects.plant=!!value;}},lampKnocked:{get:()=>this.messyObjects.lamp,set:value=>{this.messyObjects.lamp=!!value;}}});this.outdoorNight=false;this.close=null;this.events=[];this.foods=[];this.foodSerial=0;this.rewardFood=null;this.rewardSerial=0;this.toy=null;this.time=0;this.nextScratch=120+this.visualRandom()*80;this.nextCuriosity=55+this.visualRandom()*45;this.poops=0;this.fliesActive=false;this.nextFliesAt=0;this.paintingIndex=0;this.lastThreat='';this.lastChaosEvaluationAt=Date.now();this.nextMischief=180;this.nextBird=18;this.nextPlane=45+random()*45;this.nextWolf=80+random()*65;this.nextMeteor=45;this.meteor=null;this.nextFirework=150+random()*120;this.firework=null;this.critterSerial=0;this.nextYarnPlay=90;this.nextCritter=120;this.nextMosquito=100;this.nextGecko=180+random()*180;this.mosquito=null;this.gecko=null;
  this.restoreHealth(null);this.restoreFlower(null);
  if(saved&&[1,2,3,4,5,6,7,8].includes(saved.version)){
   // Version 8 stores bells and permanent ownership in the original room save slot.
@@ -373,7 +376,7 @@ class World{
  get food(){return this.foods[0]||null;}
  seasonalBedStatus(now=Date.now()){
   if(this.seasonalBed.mode==='rental'&&now>=this.seasonalBed.expiresAt)this.seasonalBed={...EMPTY_BED};
-  return this.seasonalBed;
+  return this.stowed.bed?{...this.seasonalBed,active:false}:this.seasonalBed;
  }
  ensureSeasonalBedDaily(now=Date.now()){
   const date=localDayKey(now);
@@ -385,6 +388,7 @@ class World{
   const bed=this.seasonalBedStatus(now),price=mode==='rental'?SEASONAL_BED_RENT:SEASONAL_BED_PERMANENT;
   if(bed.mode==='permanent'||bed.mode===mode||this.bells<price)return false;
   this.bells-=price;
+  delete this.stowed.bed;
   this.seasonalBed={mode,active:true,type:bed.type||seasonalBedTypeAt(now),purchasedAt:now,expiresAt:mode==='rental'?now+SEASONAL_BED_DURATION:0};
   this.emit('note',mode==='permanent'?'新睡墊鋪好了。Lumi 和 Hoya 有自己的位置了。':'季節睡墊鋪好了，可以睡七天。');
   return true;
@@ -400,19 +404,20 @@ class World{
   this.emit('note',`${item.name} 已放進房間。 ${item.copy}`);
   return true;
  }
- toggleTree(){
-  if(!this.ownsCollection('tree'))return;
-  this.treeHidden=!this.treeHidden;
-  if(this.treeHidden){
-   if(this.furnitureRequested==='tree')this.furnitureRequested=null;
-   for(const cat of this.cats){
-    if(cat.furnitureVisit?.item==='tree')this.updateFurnitureCat(cat,0);
-   }
+ displayed(id){
+  return this.ownsCollection(id)&&!this.stowed[id];
+ }
+ toggleCollection(id){
+  if(!this.ownsCollection(id)&&!(id==='bed'&&this.seasonalBed.mode==='rental'))return;
+  this.stowed[id]=!this.stowed[id];
+  if(!this.stowed[id])return;
+  if(this.furnitureRequested===id)this.furnitureRequested=null;
+  for(const cat of this.cats){
+   if(cat.furnitureVisit?.item===id)this.updateFurnitureCat(cat,0);
   }
  }
  visitCollection(id){
-  if(id==='tree'&&this.treeHidden)return false;
-  if(!['tree','hammock','projector'].includes(id)||!this.ownsCollection(id))return false;
+  if(!['tree','hammock','projector'].includes(id)||!this.displayed(id))return false;
   if(id==='projector'&&!this.outdoorNight&&!this.isGoodnightMode){
    this.emit('note','等天黑，星空投影燈就會亮起來。');
    return true;
@@ -424,7 +429,7 @@ class World{
  updateFurnitureVisits(){
   if(this.time<(this.nextFurnitureVisit||0)||this.toy||this.interacting||this.storm||this.foods.length||this.social||this.cats.some(c=>c.furnitureVisit))return;
   const night=this.outdoorNight||this.isGoodnightMode;
-  const owned=['tree','hammock','projector','photos'].filter(id=>this.ownsCollection(id)&&!(id==='tree'&&this.treeHidden)
+  const owned=['tree','hammock','projector','photos'].filter(id=>this.displayed(id)
    &&(id!=='projector'||night)&&(id!=='photos'||this.hasAlbumPhotos));
   const eligible=owned.filter(id=>this.cats.some(c=>this.canVisitFurniture(c,id)));
   const item=eligible.includes(this.furnitureRequested)?this.furnitureRequested:eligible.find(id=>id!==this.lastFurnitureVisit)||eligible[0];
@@ -446,7 +451,7 @@ class World{
  updateFurnitureCat(c,dt){
   const visit=c.furnitureVisit;
   if(!visit)return false;
-  const interrupted=(this.treeHidden&&visit.item==='tree')||this.toy||this.wolf||this.storm||this.rewardFood||this.close||c.pendingCall
+  const interrupted=this.stowed[visit.item]||this.toy||this.wolf||this.storm||this.rewardFood||this.close||c.pendingCall
    ||(visit.elapsed===null?c.goal!=='furniture':c.state!=='furniture-'+visit.item)
    ||(visit.item==='projector'&&!this.outdoorNight&&!this.isGoodnightMode);
   const duration={tree:4,hammock:10,projector:5,photos:4}[visit.item];
@@ -572,16 +577,35 @@ class World{
   this.plane=null;this.bird=null;this.meteor=null;this.firework=null;this.removeMosquito();
   this.clearCritter('interrupt');this.critterPop=null;
  }
- placeRewardFood(kind,x,y){
-  const item=REWARD_FOODS[kind];if(!item||this.rewardFood||this.ambulance)return false;
-  const targetCats=this.cats.filter(c=>!this.careBlocked(c)),targets=targetCats.map(c=>c.id);if(!targets.length)return false;
-  if(this.bells<item.price){this.emit('note',`鈴鐺不足，${item.name}需要 ${item.price} 枚鈴鐺。`);return false;}
-  if(!this.validFloorDrop(x,y))return false;
-  x=clamp(x,this.floorBounds.left+30,this.floorBounds.right-30);
+ reserveTreat(kind){
+  const item=REWARD_FOODS[kind];
+  if(!item||this.pendingTreat||this.rewardFood||this.ambulance||this.bells<item.price)return false;
+  this.bells-=item.price;
+  this.pendingTreat=kind;
+  return true;
+ }
+ cancelTreat(){
+  if(!this.pendingTreat)return;
+  this.bells+=REWARD_FOODS[this.pendingTreat].price;
+  this.pendingTreat=null;
+ }
+ mealSpot(){
+  const center=this.displayed('tree')?88:120;
+  const x=[center,center+52,center+94].find(x=>this.validFloorDrop(x,270));
+  return x===undefined?null:{x,y:270};
+ }
+ serveTreat(){
+  const kind=this.pendingTreat,item=REWARD_FOODS[kind],spot=this.mealSpot();
+  if(!item||!spot||this.rewardFood||this.ambulance)return false;
+  const {x,y}=spot;
+  const targetCats=this.cats.filter(c=>!this.careBlocked(c)),targets=targetCats.map(c=>c.id);
+  if(!targets.length)return false;
+  this.pendingTreat=null;
+  this.endHidePlay();
   this.suppressRewardEvents();this.toy=null;this.endSocial();this.close=null;
   for(const cat of targetCats){const busy=cat.toiletCommitted||cat.litterSpillPending||['toilet','litter-kick'].includes(cat.state)||cat.goal==='water'||cat.state==='drink'||cat.goal==='food'||cat.state==='eat'&&cat.foodId!=null;cat.pendingRewardFood=true;cat.pendingCall=false;cat.yarnUntil=0;cat.windowIntent=null;cat.desiredLevel=0;if(!busy){cat.resume=null;cat.foodId=null;cat.sleeping=false;cat.napUntil=0;if(!cat.jump)cat.goal='reward-food';}}
   const count=item.meows[0];
-  this.bells=Math.max(0,this.bells-item.price);
+
   this.applyStatChanges(targetCats.map(c=>({target:c,stat:'mood',requestedDelta:item.mood})),{source:`REWARD_${kind.toUpperCase()}`});
   this.rewardFood={id:++this.rewardSerial,kind,x,y,target:targets[0],targets,status:{lumi:'pending',hoya:'pending'},eatAge:{lumi:0,hoya:0},nextHeart:{lumi:0,hoya:0},phase:'approach',celebrationAge:0,hopsDone:0,hopsTotal:count};
   const names=targetCats.map(c=>defs[c.id].name).join(' 和 ');this.emit('note',`${names} 發現了${item.name}，開心地跑過去！`,targetCats[0]);this.resetExternalCooldowns();return true;
@@ -815,7 +839,14 @@ class World{
  if(this.cats.some(v=>v.state==='turn-look'||v.state==='come-to-player'))return;
  this.toy=null;for(const other of this.cats){if(other.goal==='food'||other.state==='eat'){other.goal=null;this.set(other,'sit',2);}}this.set(c,'turn-look',.8);this.emit('meow',`${defs[id].name} 注意到你了。`,c);}
  leave(){if(this.close){const c=this.cats.find(c=>c.id===this.close);this.set(c,'sit',3);this.close=null;}}
- dropFood(x,y){if(this.interacting||this.foods.length>=2||this.platformAt(x,y)||x<this.floorBounds.left||x>this.floorBounds.right||y<205||y>this.floorBounds.bottom)return false;if(this.cats.every(c=>c.hunger>18)){this.foods=[];for(const c of this.cats)c.foodId=null;this.emit('note','Lumi 和 Hoya 現在都不餓。');return false;}if(this.foods.some(b=>Math.hypot(x-b.x,y-b.y)<28)){this.emit('note','另一盤放遠一點，讓牠們有空間吃。');return false;}const bowl={id:++this.foodSerial,x,y,left:30,age:0,foodMouseRolled:true};this.foods.push(bowl);this.startFoodMouse(bowl);this.emit('note','香香的晚餐，等醒著的貓自己過來。');return true;}
+ dropFood(x,y){
+ if(this.interacting||this.foods.length>=2||x<this.floorBounds.left||x>this.floorBounds.right||y<205||y>this.floorBounds.bottom)return false;
+ if(x<80||this.platformAt(x,y)||this.displayed('tree')&&x<165&&y<250){
+  const spot=this.mealSpot();
+  if(!spot)return false;
+  ({x,y}=spot);
+ }
+ if(this.cats.every(c=>c.hunger>18)){this.foods=[];for(const c of this.cats)c.foodId=null;this.emit('note','Lumi 和 Hoya 現在都不餓。');return false;}if(this.foods.some(b=>Math.hypot(x-b.x,y-b.y)<28)){this.emit('note','另一盤放遠一點，讓牠們有空間吃。');return false;}const bowl={id:++this.foodSerial,x,y,left:30,age:0,foodMouseRolled:true};this.foods.push(bowl);this.startFoodMouse(bowl);this.emit('note','香香的晚餐，等醒著的貓自己過來。');return true;}
  pet(distance,speed){const c=this.cats.find(c=>c.id===this.close);if(!c||this.careBlocked(c)||distance<1)return false;if(['bite-warning','pet-satisfied'].includes(c.state))return false;if(speed>430){this.rejectPet('覺得你摸得太快了','fast');return false;}c.petGlow=1.2;c.petTotal+=distance;c.petSession=(c.petSession||0)+distance;this.set(c,'pet-happy',1.2);const milestone=24/defs[c.id].pat;if(c.petTotal>=milestone){c.petTotal=0;this.emit('purr','呼嚕嚕…就是這裡。',c);if((c.petMoodRewards||0)<2){c.petMoodRewards=(c.petMoodRewards||0)+1;this.applyAction('PET_GENTLE_STROKE',c);this.recordEffectiveInteraction(c,'pet',c.petInteractionId??(c.petInteractionId=this.beginEffectiveAction(c)));}if(c.lastPaidPat===undefined||this.time-c.lastPaidPat>8){this.applyAction('PET_BELLS',c);c.lastPaidPat=this.time;}this.checkDailyFullStats(['mood','bond'],{bondInteraction:true});}if(((c.petMoodRewards||0)>=2&&c.petSession>=180)||c.petSession>=700){this.finishPet(c);return true;}return c.petTotal===0;}
  advanceTime(seconds,offline=false){if(!Number.isFinite(seconds)||seconds<=0)return;if(offline)seconds=Math.min(seconds,OFFLINE_RULES.maxSeconds);const cleanFloor=offline?Math.min(this.cleanliness,OFFLINE_RULES.floors.clean):0;const toiletSteps=[];for(const c of this.cats){const delayBefore=Math.max(0,c.toiletDelayRemaining||0);c.toiletDelayRemaining=Math.max(0,delayBefore-seconds);const b=c.timeBuckets||(c.timeBuckets=freshBuckets()),prefix=offline?'offline':'active',intervals=offline?{Hunger:3600,Mood:5400,Energy:7200}:{Hunger:240,Mood:300,Energy:300};for(const stat of ['Hunger','Mood','Energy']){if(stat==='Energy'&&(offline||c.sleeping))continue;const key=prefix+stat;b[key]=(b[key]||0)+seconds;const steps=Math.floor(b[key]/intervals[stat]);if(steps){b[key]-=steps*intervals[stat];this.passiveDelta(c,stat.toLowerCase(),-steps*(offline?2:1),offline?OFFLINE_RULES.floors[stat.toLowerCase()]:0);}}if(c.sleeping||offline){const seasonalBoost=this.seasonalBedStatus().active&&this.isCatOnOwnBed(c)?1.25:1;b.sleepEnergy=(b.sleepEnergy||0)+seconds*seasonalBoost;const steps=Math.floor(b.sleepEnergy/20);if(steps){b.sleepEnergy-=steps*20;const restored=this.passiveDelta(c,'energy',steps*2,0);if(!offline&&restored>0)this.checkDailyFullStats(['energy']);}}b.toilet=(b.toilet||0)+seconds;const needs=Math.floor(b.toilet/900);if(needs)b.toilet-=needs*900;toiletSteps.push({c,needs,blocked:delayBefore>seconds});if(!offline){b.naturalPoop=(b.naturalPoop||0)+seconds;while(b.naturalPoop>=300){b.naturalPoop-=300;if(c.poopQueue===0&&!c.queuedToilet&&this.random()<.08)c.toiletNeed=100;}}b.anger=(b.anger||0)+seconds;const angerSteps=Math.floor(b.anger/10);if(angerSteps){b.anger-=angerSteps*10;c.anger=clamp(c.anger-angerSteps);}}
  const waterBucket=this.cats[0].timeBuckets,waterKey=offline?'offlineWater':'activeWater',waterInterval=offline?10800:30;waterBucket[waterKey]=(waterBucket[waterKey]||0)+seconds;const waterSteps=Math.floor(waterBucket[waterKey]/waterInterval);if(waterSteps){waterBucket[waterKey]-=waterSteps*waterInterval;if(offline){this.passiveDelta(this,'water',-waterSteps,OFFLINE_RULES.floors.water);while(this.cleanliness<cleanFloor&&this.water<15)this.water++;}else this.applyStatDelta({target:'shared',stat:'water',requestedDelta:-waterSteps},{source:'WATER_LEVEL'});}let poopLimit=8;if(offline&&cleanFloor>0){poopLimit=this.poops;while(poopLimit<8&&this.cleanliness+getCleanlinessFromPoops(poopLimit+1)-getCleanlinessFromPoops(this.poops)>=cleanFloor)poopLimit++;}this.advancePoopTimers(seconds,offline,poopLimit);
@@ -918,7 +949,7 @@ else if(['curious-radio','curious-picture','curious-lamp'].includes(goal)){c.fac
  scoopLitter(session){if(!session||session.progress>=session.required||this.poops<=0)return false;const beforeClean=this.cleanliness,beforeScore=this.careScore();session.progress++;this.poops--;const cleanDelta=this.cleanliness-beforeClean;this.emitStatFeedback([{id:'shared',stat:'cleanliness',delta:cleanDelta}],beforeScore,this.careScore(),'PLAYER_SCOOP_LITTER');this.emit('scoop',`鏟掉一坨，剩下 ${this.poops} 坨。`);for(const c of this.cats)if(c.state==='litter-wait'){c.goal=null;c.toiletCommitted=false;this.set(c,'sit',0);}if(!this.poops)this.emit('note','沙沙沙…貓砂盆乾淨了 ♥');this.checkDailyFullStats(['clean']);return true;}
  finishPendingLitterSpill(c,reason='animation complete'){if(!c)return false;c.toiletCommitted=false;if(!c.litterSpillPending)return false;if(reason!=='animation complete')this.traceLitter('cancelled by: '+reason);c.litterSpillPending=false;c.goal=null;if(!this.messyObjects.litter&&this.setMess('litter')){this.litterVisibleLogged=false;this.traceLitter('messCreated');this.traceLitter(`messPosition = ${this.litter.x-43},${this.litter.y+3}`);}return true;}
  toilet(c,dt){if(c.litterSpillPending){c.sleeping=false;c.toiletCommitted=true;if(c.state!=='litter-kick')this.set(c,'litter-kick',1.15);if(c.timer<=0){this.finishPendingLitterSpill(c);c.toiletCommitted=false;this.target(c,this.litter.x-36,266,'wander');}return true;}if(c.toiletNeed<100){c.toiletCommitted=false;return false;}if((c.toiletDelayRemaining||0)>0&&!c.mealToiletWasUrgent)return false;if(c.mealCareStart!=null&&!c.mealToiletWasUrgent)return false;if(this.interacting&&!(this.rewardFood&&c.toiletCommitted))return false;if(c.sleeping){c.sleeping=false;c.napUntil=0;this.set(c,'sit',0);}c.toiletCommitted=true;if(this.poops>=8){const x=this.litter.x+(c.id==='lumi'?-26:-8),y=this.litter.y-18;if(Math.hypot(c.x-x,c.y-y)>2){this.setRunningVisitor(c,x,y,dt,defs[c.id].speed);c.goal='litter-wait';}else if(c.state!=='litter-wait')this.set(c,'litter-wait');return true;}if(c.level){this.target(c,this.litter.x,this.litter.y,'toilet');return true;}if(this.cats.some(v=>v!==c&&['toilet','litter-kick'].includes(v.state)))return true;if(Math.hypot(c.x-this.litter.x,c.y-this.litter.y)>2){this.setRunningVisitor(c,this.litter.x,this.litter.y,dt,defs[c.id].speed);return true;}if(c.state!=='toilet'){this.set(c,'toilet',3);this.emit('note',defs[c.id].name+' 想上廁所，跑去貓砂盆。');}if(c.timer<=0){c.toiletNeed=clamp(c.toiletNeed-100);c.toiletCommitted=false;this.poops=Math.min(8,this.poops+1);if(this.litterDebug)console.log('[TOILET] completed');const spillRoll=this.random(),spills=spillRoll<this.litterSpillChance&&!this.messyObjects.litter;this.traceLitter('roll = '+spillRoll.toFixed(4));this.traceLitter('spillTriggered = '+spills);if(c.queuedToilet){c.queuedToilet=false;c.poopQueue=Math.max(0,c.poopQueue-1);if(c.poopQueue>0)this.schedulePoop(c);}if(spills){c.litterSpillPending=true;c.litterParticlesLogged=false;this.set(c,'litter-kick',1.15);this.traceLitter('animationStarted');this.emit('note',defs[c.id].name+' 埋砂時多撥了幾下…');}else this.target(c,this.litter.x-36,266,'wander');}return true;}
- snapshot(){const cats={};for(const c of this.cats){cats[c.id]={lastEffectiveInteractionAt:c.lastEffectiveInteractionAt,bondLastProcessedAt:c.bondLastProcessedAt,bondDecayApplied:c.bondDecayApplied,effectiveInteractionSerial:c.effectiveInteractionSerial||0,effectiveInteractionIds:{...c.effectiveInteractionIds},mealInteractionId:c.mealInteractionId,playInteractionId:c.playInteractionId,litterSpillPending:!!c.litterSpillPending,toiletNeed:Math.round(c.toiletNeed),poopQueue:Math.max(0,Math.floor(c.poopQueue||0)),poopTimer:Math.max(0,c.poopTimer||0),queuedToilet:!!c.queuedToilet,timeBuckets:{...c.timeBuckets},sleeping:c.sleeping,interrupts:c.interrupts,petBlockedUntil:c.petBlockedUntil||0,companionDay:c.companionDay||'',playPhase:c.playPhase||null,playRestUntil:c.playRestUntil||0,playEffectiveSeconds:c.playEffectiveSeconds||0,playWarmup:c.playWarmup||0,playTiredSeconds:c.playTiredSeconds||0,playEnergyAwards:c.playEnergyAwards||0,playMoodAwarded:!!c.playMoodAwarded,playActionId:c.playActionId||null,wandHungerSeconds:Math.max(0,c.wandHungerSeconds||0),mealHungerGain:c.mealHungerGain||0,mealCareStart:Number.isFinite(c.mealCareStart)?Math.round(c.mealCareStart):null,mealToiletWasUrgent:!!c.mealToiletWasUrgent,toiletDelayRemaining:Math.round(c.toiletDelayRemaining||0),foodAccumulator:c.foodAccumulator||0,toiletFoodAccumulator:c.toiletFoodAccumulator||0};for(const key of formalStats)cats[c.id][key]=Math.round(c[key]);cats[c.id].sleepiness=c.sleepiness;cats[c.id].anger=Math.round(c.anger);}return {version:8,treeHidden:this.treeHidden,collection:{...this.collection},dailyChoices:{...this.dailyChoices,answers:[...(this.dailyChoices.answers||[])]},careHistory:{...this.careHistory},flowerCare:{...this.flowerCare,waterings:[...this.flowerCare.waterings]},health:{clock:this.healthClock,lastIllnessAt:this.lastIllnessAt,lastPatient:this.lastPatient,cats:Object.fromEntries(this.cats.map(c=>[c.id,{...c.health,hospital:c.health.hospital?{...c.health.hospital}:null}]))},lastStatProcessedAt:this.lastStatProcessedAt||0,activeWaterInterval:30,poops:this.poops,paintingIndex:this.paintingIndex,messyObjects:{...this.messyObjects},lastChaosEvaluationAt:this.lastChaosEvaluationAt,plantKnocked:this.plantKnocked,lampKnocked:this.lampKnocked,lastThreat:this.lastThreat,water:Math.round(this.water),savedAt:Date.now(),foods:this.foods.map(b=>({...b})),isGoodnightMode:this.isGoodnightMode,manualNight:this.isGoodnightMode,nightRewardDay:this.nightRewardDay||'',lightsOffAt:this.lightsOffAt||0,selected:this.selected,bells:this.bells,dailyBellRewards:{...this.dailyBellRewards,fullStats:{...this.dailyBellRewards.fullStats}},seasonalBed:{...this.seasonalBed},seasonalBedDaily:{...this.seasonalBedDaily},cats};}
+ snapshot(){const cats={};for(const c of this.cats){cats[c.id]={lastEffectiveInteractionAt:c.lastEffectiveInteractionAt,bondLastProcessedAt:c.bondLastProcessedAt,bondDecayApplied:c.bondDecayApplied,effectiveInteractionSerial:c.effectiveInteractionSerial||0,effectiveInteractionIds:{...c.effectiveInteractionIds},mealInteractionId:c.mealInteractionId,playInteractionId:c.playInteractionId,litterSpillPending:!!c.litterSpillPending,toiletNeed:Math.round(c.toiletNeed),poopQueue:Math.max(0,Math.floor(c.poopQueue||0)),poopTimer:Math.max(0,c.poopTimer||0),queuedToilet:!!c.queuedToilet,timeBuckets:{...c.timeBuckets},sleeping:c.sleeping,interrupts:c.interrupts,petBlockedUntil:c.petBlockedUntil||0,companionDay:c.companionDay||'',playPhase:c.playPhase||null,playRestUntil:c.playRestUntil||0,playEffectiveSeconds:c.playEffectiveSeconds||0,playWarmup:c.playWarmup||0,playTiredSeconds:c.playTiredSeconds||0,playEnergyAwards:c.playEnergyAwards||0,playMoodAwarded:!!c.playMoodAwarded,playActionId:c.playActionId||null,wandHungerSeconds:Math.max(0,c.wandHungerSeconds||0),mealHungerGain:c.mealHungerGain||0,mealCareStart:Number.isFinite(c.mealCareStart)?Math.round(c.mealCareStart):null,mealToiletWasUrgent:!!c.mealToiletWasUrgent,toiletDelayRemaining:Math.round(c.toiletDelayRemaining||0),foodAccumulator:c.foodAccumulator||0,toiletFoodAccumulator:c.toiletFoodAccumulator||0};for(const key of formalStats)cats[c.id][key]=Math.round(c[key]);cats[c.id].sleepiness=c.sleepiness;cats[c.id].anger=Math.round(c.anger);}return {version:8,stowed:{...this.stowed},pendingTreat:this.pendingTreat,collection:{...this.collection},dailyChoices:{...this.dailyChoices,answers:[...(this.dailyChoices.answers||[])]},careHistory:{...this.careHistory},flowerCare:{...this.flowerCare,waterings:[...this.flowerCare.waterings]},health:{clock:this.healthClock,lastIllnessAt:this.lastIllnessAt,lastPatient:this.lastPatient,cats:Object.fromEntries(this.cats.map(c=>[c.id,{...c.health,hospital:c.health.hospital?{...c.health.hospital}:null}]))},lastStatProcessedAt:this.lastStatProcessedAt||0,activeWaterInterval:30,poops:this.poops,paintingIndex:this.paintingIndex,messyObjects:{...this.messyObjects},lastChaosEvaluationAt:this.lastChaosEvaluationAt,plantKnocked:this.plantKnocked,lampKnocked:this.lampKnocked,lastThreat:this.lastThreat,water:Math.round(this.water),savedAt:Date.now(),foods:this.foods.map(b=>({...b})),isGoodnightMode:this.isGoodnightMode,manualNight:this.isGoodnightMode,nightRewardDay:this.nightRewardDay||'',lightsOffAt:this.lightsOffAt||0,selected:this.selected,bells:this.bells,dailyBellRewards:{...this.dailyBellRewards,fullStats:{...this.dailyBellRewards.fullStats}},seasonalBed:{...this.seasonalBed},seasonalBedDaily:{...this.seasonalBedDaily},cats};}
 }
 root.CatRoom={FLOWER_RULES,HEALTH_RULES,OFFLINE_RULES,bondDecaySteps,World,defs,clamp,platforms,APP_VERSION,ACTIONS,LITTER_SPILL_CHANCE,REWARD_FOODS,paintingNames,PAINTING_PRICE,SEASONAL_BED_RENT,SEASONAL_BED_PERMANENT,SEASONAL_BED_DURATION,COLLECTIONS,CARE_STEPS,seasonalBedTypeAt,getCleanlinessFromPoops,THREAT_EFFECTS,windowApproachPoint,windowJumpPoint,windowPerchLeft,windowPerchRight};if(typeof module!=='undefined')module.exports=root.CatRoom;
 })(typeof window==='undefined'?globalThis:window);

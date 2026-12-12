@@ -148,7 +148,7 @@ function catDepth(cat){
  if(cat.state==='scratch-tree'||cat.level||cat.jump?.level)return 259;
  // Keep each silhouette in front while its feet overlap a platform or post.
  if(cat.x<79&&cat.y>=178&&world.hidePlay?.id!==cat.id)return Math.max(259,cat.y);
- if(world.collection.tree&&!world.treeHidden&&cat.x>=79&&cat.x<=161&&cat.y>=185)return Math.max(236,cat.y);
+ if(world.displayed('tree')&&cat.x>=79&&cat.x<=161&&cat.y>=185)return Math.max(236,cat.y);
  return cat.y;
 }
 function drawWoodenTree(){
@@ -158,14 +158,14 @@ function drawWoodenTree(){
   for(let y=193;y<215;y+=3)rect(108,y,3,1,'#c2a684');
 }
 function drawRoomCollection(t){
- if(world.ownsCollection('hammock')){
+ if(world.displayed('hammock')){
   line(38,147,38,171,'#aa8d6a',2);line(94,147,94,171,'#aa8d6a',2);
   g.fillStyle='#a5ad92';g.beginPath();g.moveTo(35,168);g.quadraticCurveTo(67,186,97,168);
   g.quadraticCurveTo(88,192,66,192);g.quadraticCurveTo(44,192,35,168);g.fill();
   g.strokeStyle='#e8ddbf';g.lineWidth=2;g.beginPath();g.moveTo(37,170);g.quadraticCurveTo(67,189,95,170);g.stroke();
  }
- if(world.ownsCollection('photos'))drawPhotoWall();
- if(!world.ownsCollection('projector'))return;
+ if(world.displayed('photos'))drawPhotoWall();
+ if(!world.displayed('projector'))return;
  rect(227,149,13,5,'#8d8a9a');oval(233,148,7,4,'#b0a8b2');oval(233,146,3,2,'#ded2a9');
  if(!world.outdoorNight&&!world.isGoodnightMode)return;
  rect(view.left,view.top,view.width,view.height,'#42395447');
@@ -260,7 +260,7 @@ function room(t){
  if(world.isGoodnightMode){rect(view.left,view.top,view.width,view.height,'#31384a35');if(!world.lampKnocked){oval(205,133,24,20,'#f5ce782d');oval(205,130,14,13,'#ffe09b35');poly([[199,118],[211,118],[216,136],[194,136]],'#f8d88d');}}
  // Gentle dust motes.
  for(let i=0;i<7;i++){const x=31+(i*29+t*1.4)%180,y=45+(i*41+t*2)%150;rect(x,y,1,1,world.night?'#e8d9aa70':'#fff8e270');}
- if(seasonalBed.mode==='permanent'){
+ if(seasonalBed.active&&seasonalBed.mode==='permanent'){
   for(const x of [112,192]){
    for(let i=-1;i<=1;i++)oval(x+i*4,210-(i===0),1,1,'#fff0c8');
    oval(x,213,3,2,'#fff0c8');
@@ -531,12 +531,12 @@ function drawVisitorReaction(t){
  g.restore();
 }
 function render(dt){syncRain();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.clearRect(0,0,canvas.width,canvas.height);if(drag?.type==='flower-water')updateFlowerFlow(drag);wonders.update(world,dt);sunflowerBloom+=(Number(!world.outdoorNight)-sunflowerBloom)*Math.min(1,dt*3);sunflowerDroop+=(world.flowerDroop()-sunflowerDroop)*Math.min(1,dt*2);const peekCat=world.hidePlay?.phase==='kiss'?world.cats.find(c=>c.id===world.hidePlay.id):null,target=world.close?3.3:peekCat?3.2:1;zoom+=(target-zoom)*Math.min(1,dt*5);const closeCat=world.cats.find(c=>c.id===world.close),cameraCat=closeCat||peekCat,fx=cameraCat?cameraCat.x:120-ROOM_SHIFT_X,fy=cameraCat?cameraCat.y-19:160;focus.x+=(fx-focus.x)*Math.min(1,dt*5);focus.y+=(fy-focus.y)*Math.min(1,dt*5);
- g.imageSmoothingEnabled=false;g.save();g.translate(view.cx,view.cy);g.scale(zoom,zoom);g.translate(-focus.x,-focus.y);room(elapsed);drawVisitorReaction(elapsed);if(world.storm){const flash=world.storm.flashAge,light=Math.max(0,1-flash/.2)*.7+Math.max(0,1-Math.abs(flash-.3)/.16)*.24;g.globalAlpha=light*.077;rect(view.left,view.top,view.width,view.height,'#fff1d5');g.globalAlpha=1;}drawGecko();drawMosquito();drawLitter();const layers=world.cats.filter(c=>c!==closeCat).map(c=>lifeRoom.pose(c)).map(c=>({depth:catDepth(c),draw:()=>drawCat(c,elapsed)}));if(world.ownsCollection('tree')&&!world.treeHidden){
+ g.imageSmoothingEnabled=false;g.save();g.translate(view.cx,view.cy);g.scale(zoom,zoom);g.translate(-focus.x,-focus.y);room(elapsed);drawVisitorReaction(elapsed);if(world.storm){const flash=world.storm.flashAge,light=Math.max(0,1-flash/.2)*.7+Math.max(0,1-Math.abs(flash-.3)/.16)*.24;g.globalAlpha=light*.077;rect(view.left,view.top,view.width,view.height,'#fff1d5');g.globalAlpha=1;}drawGecko();drawMosquito();drawLitter();const layers=world.cats.filter(c=>c!==closeCat).map(c=>lifeRoom.pose(c)).map(c=>({depth:catDepth(c),draw:()=>drawCat(c,elapsed)}));if(world.displayed('tree')){
   layers.push({depth:235,draw:drawWoodenTree});
  }
  layers.push({depth:258,draw:catTree},{depth:278,draw:drawCareObjects},{depth:world.fountain.y,draw:drawFountain});for(const food of world.foods){layers.push({depth:food.y-.35,draw:()=>bowl(food.x,food.y)},{depth:food.y+.35,draw:()=>bowlFront(food.x,food.y)});}if(world.rewardFood){const food=world.rewardFood;layers.push({depth:food.y-.35,draw:()=>rewardFood(food.x,food.y,food.kind)},{depth:food.y+.35,draw:()=>rewardFoodFront(food.x,food.y,food.kind)});}if(world.critter?.kind!=='food-mouse')layers.push({depth:world.critter?.y||0,draw:drawCritter});layers.sort((a,b)=>a.depth-b.depth).forEach(layer=>layer.draw());drawFlies(elapsed);drawWetFootprints();if(world.social?.phase==='active')label('♡',141,222-(world.social.age%2.5)*5,'#c58f86',9);if(world.toy)feather(world.toy.drawX??world.toy.x,world.toy.drawY??world.toy.y,elapsed);if(world.critter?.kind==='food-mouse')drawCritter();if(closeCat)drawCat(lifeRoom.pose(closeCat),elapsed);drawAmbulance();g.restore();
  for(const p of particles){p.y-=dt*14;p.life-=dt;g.globalAlpha=Math.min(1,p.life);drawFloatingSymbol(p.kind==='heart'?'♥':'✦',p.x,p.y);}g.globalAlpha=1;particles=particles.filter(p=>p.life>0);
- if(drag?.type==='scoop'){line(drag.x,drag.y-17,drag.x,drag.y,'#947a59',3);rect(drag.x-6,drag.y,13,9,'#8eaaa5');for(let i=-3;i<5;i+=3)line(drag.x+i,drag.y+2,drag.x+i,drag.y+7,'#e8dec5');if(drag.session)label(`${drag.session.progress}/${drag.session.required}`,drag.x-14,drag.y-5,'#45523c',10);}if(drag?.inside&&drag.type==='food')bowl(drag.x,drag.y);if(drag?.type==='flower-water'){g.save();g.globalAlpha=drag.inside?1:.65;g.translate(drag.x,drag.y);rect(-10,-6,17,13,'#8ca9a0');oval(-2,-6,9,3,'#d9e2c9');line(6,-3,15,-10,'#79958b',3);line(-8,-3,-12,-8,'#79958b',2);if(drag.flowStartedAt!==null&&flowerRemaining(drag)>0){for(let i=0;i<4;i++){const y=(performance.now()/65+i*7)%27;rect(13+i%2*3,-8+y,2,4,'#9fd5da');}}g.restore();}if(drag?.type==='reward'){g.globalAlpha=drag.inside?1:.48;rewardFood(drag.x,drag.y,drag.kind);g.globalAlpha=1;}
+ if(drag?.type==='scoop'){line(drag.x,drag.y-17,drag.x,drag.y,'#947a59',3);rect(drag.x-6,drag.y,13,9,'#8eaaa5');for(let i=-3;i<5;i+=3)line(drag.x+i,drag.y+2,drag.x+i,drag.y+7,'#e8dec5');if(drag.session)label(`${drag.session.progress}/${drag.session.required}`,drag.x-14,drag.y-5,'#45523c',10);}if(drag?.inside&&drag.type==='food')bowl(drag.x,drag.y);if(drag?.type==='flower-water'){g.save();g.globalAlpha=drag.inside?1:.65;g.translate(drag.x,drag.y);rect(-10,-6,17,13,'#8ca9a0');oval(-2,-6,9,3,'#d9e2c9');line(6,-3,15,-10,'#79958b',3);line(-8,-3,-12,-8,'#79958b',2);if(drag.flowStartedAt!==null&&flowerRemaining(drag)>0){for(let i=0;i<4;i++){const y=(performance.now()/65+i*7)%27;rect(13+i%2*3,-8+y,2,4,'#9fd5da');}}g.restore();}
 }
 function drawDialogPortraits(){
  if(dailyCloseUp){
@@ -599,10 +599,11 @@ function actionButton(text,run,className){
  button.type='button';button.onclick=run;
  return button;
 }
-function openRoomDialog(title){
+function openRoomDialog(title,keepShop=false){
  roomDialog.removeAttribute('data-visitor-result');
  dialogTitle.textContent=title;
- closeRewardPanel();closePaintingPanel();
+ if(!keepShop)closeRewardPanel();
+ closePaintingPanel();
  if(!roomDialog.open)roomDialog.showModal();
 }
 function showCare(id){
@@ -783,8 +784,8 @@ const collectionButtons=collectionEntries.map(([id,item])=>{
  const button=productButton(id,item.name,item.price);
  button.dataset.collection=id;
  button.onclick=()=>{
-  if(id==='tree'&&world.ownsCollection(id)){
-   world.toggleTree();
+  if(world.ownsCollection(id)){
+   world.toggleCollection(id);
    save();hud();closeRewardPanel();
    return;
   }
@@ -820,13 +821,14 @@ function shopHud(){
  $('collection-next').textContent=next?`下一個　${next[1].name} · ${world.bells>=next[1].price?'可以入手':`還差 ${next[1].price-world.bells} 枚鈴鐺`}`:'永久收藏已集齊';
  collectionButtons.forEach(button=>{
   const id=button.dataset.collection,item=COLLECTIONS[id],owned=world.ownsCollection(id);
-  button.disabled=owned?id!=='tree':world.bells<item.price;
+  button.disabled=!owned&&world.bells<item.price;
   button.dataset.owned=String(owned);
-  button.querySelector('small').textContent=owned&&id==='tree'?(world.treeHidden?'已擁有 · 放出':'已擁有 · 收起'):owned?'已擁有':`${item.price} 枚鈴鐺`;
+  if(owned)button.setAttribute('aria-pressed',String(world.displayed(id)));
+  button.querySelector('small').textContent=owned?(world.displayed(id)?'使用中 · 收起':'已收起 · 使用'):`${item.price} 枚鈴鐺`;
  });
  const bed=world.seasonalBedStatus(),remaining=Math.ceil((bed.expiresAt-Date.now())/86400000);
- $('bed-rental').disabled=bed.active||world.bells<SEASONAL_BED_RENT;
- $('bed-rental-status').textContent=bed.mode==='permanent'?'已擁有永久睡墊':bed.active?`租用中 · 剩 ${remaining} 天`:`${SEASONAL_BED_RENT} 枚鈴鐺 · 7 天`;
+ $('bed-rental').disabled=bed.mode==='permanent'||(bed.mode!=='rental'&&world.bells<SEASONAL_BED_RENT);
+ $('bed-rental-status').textContent=bed.mode==='permanent'?'已擁有永久睡墊':bed.mode==='rental'?`${bed.active?'使用中':'已收起'} · 剩 ${remaining} 天`:`${SEASONAL_BED_RENT} 枚鈴鐺 · 7 天`;
  $('painting-shop').disabled=world.bells<PAINTING_PRICE;
 }
 function healthHud(){
@@ -902,7 +904,7 @@ function updateRoomHint(patient){
  hint.hidden=!message;
  if(hint.textContent!==message)hint.textContent=message;
 }
-function hud(){updateStatHud();const care=world.careBreakdown();$('care-value').textContent=care.overall;$('care-lumi').textContent=care.lumi;$('care-hoya').textContent=care.hoya;const careDelta=$('care-delta');if(Number(careDelta.dataset.until)<elapsed){careDelta.className='';careDelta.textContent='';delete careDelta.dataset.until;}$('bells').textContent=Math.floor(world.bells);$('reward-open').disabled=!started||!!world.rewardFood;document.querySelectorAll('[data-reward]').forEach(b=>{b.disabled=!!world.rewardFood||world.bells<REWARD_FOODS[b.dataset.reward].price;});document.querySelectorAll('[data-cat]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.cat===world.selected);b.disabled=!!world.close||!!world.rewardFood;});$('back').hidden=!world.close;for(const key of ['food','toy','scoop'])$(key).disabled=world.interacting||!started;shopHud();$('time-label').textContent=world.isGoodnightMode?'GOODNIGHT · 晚安模式':'有貓在的，都是好日子';$('clock').textContent=new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});$('night').setAttribute('aria-pressed',world.isGoodnightMode);const nightLabel=$('night').querySelector?.('span');const hour=new Date().getHours();if(nightLabel)nightLabel.textContent=world.isGoodnightMode?'晚安中':hour>=20||hour<6?'說晚安':'晚安燈';$('night').disabled=!started||!!world.close||!!world.rewardFood||(!world.isGoodnightMode&&hour>=6&&hour<20);$('night').title=world.isGoodnightMode?'開燈':'晚安燈 · 20:00–06:00';const flower=world.flowerCare,now=Math.max(Date.now(),flower.clock),lock=Math.max(0,Math.ceil((flower.lockedUntil-now)/1000)),due=now-flower.lastWateredAt>=CatRoom.FLOWER_RULES.intervalMs;const flowerDragging=drag?.type==='flower-water';$('flower-water').disabled=!flowerDragging&&(!started||world.interacting||lock>0);$('flower-status').textContent=flowerDragging?(flowerRemaining(drag)>0?`水量 ${Math.ceil(flowerRemaining(drag))} 秒`:'水用完了'):lock?`等 ${Math.floor(lock/60)}:${String(lock%60).padStart(2,'0')}`:due?'花口渴了':`約 ${Math.max(1,Math.ceil((CatRoom.FLOWER_RULES.intervalMs-(now-flower.lastWateredAt))/60000))} 分`;$('flower-water').title=lock?'澆太多了，等倒數結束再澆':'拖水壺靠近花朵，自動出水最多 3 秒';$('flower-repair').disabled=!started||world.interacting||!world.flowerDamaged(now)||world.bells<10;$('flower-repair-status').textContent=world.flowerDamaged(now)?(world.bells<10?'鈴鐺不足 · 10 枚鈴鐺':'10 枚鈴鐺 · 髒亂需自行清理'):'花已恢復';updateRoomHint(healthHud());}
+function hud(){updateStatHud();const care=world.careBreakdown();$('care-value').textContent=care.overall;$('care-lumi').textContent=care.lumi;$('care-hoya').textContent=care.hoya;const careDelta=$('care-delta');if(Number(careDelta.dataset.until)<elapsed){careDelta.className='';careDelta.textContent='';delete careDelta.dataset.until;}$('bells').textContent=Math.floor(world.bells);$('reward-open').disabled=!started||!!world.rewardFood||!!world.pendingTreat;document.querySelectorAll('[data-reward]').forEach(b=>{b.disabled=!!world.rewardFood||world.bells<REWARD_FOODS[b.dataset.reward].price;});document.querySelectorAll('[data-cat]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.cat===world.selected);b.disabled=!!world.close||!!world.rewardFood;});$('back').hidden=!world.close;for(const key of ['food','toy','scoop'])$(key).disabled=world.interacting||!started;shopHud();$('time-label').textContent=world.isGoodnightMode?'GOODNIGHT · 晚安模式':'有貓在的，都是好日子';$('clock').textContent=new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});$('night').setAttribute('aria-pressed',world.isGoodnightMode);const nightLabel=$('night').querySelector?.('span');const hour=new Date().getHours();if(nightLabel)nightLabel.textContent=world.isGoodnightMode?'晚安中':hour>=20||hour<6?'說晚安':'晚安燈';$('night').disabled=!started||!!world.close||!!world.rewardFood||(!world.isGoodnightMode&&hour>=6&&hour<20);$('night').title=world.isGoodnightMode?'開燈':'晚安燈 · 20:00–06:00';const flower=world.flowerCare,now=Math.max(Date.now(),flower.clock),lock=Math.max(0,Math.ceil((flower.lockedUntil-now)/1000)),due=now-flower.lastWateredAt>=CatRoom.FLOWER_RULES.intervalMs;const flowerDragging=drag?.type==='flower-water';$('flower-water').disabled=!flowerDragging&&(!started||world.interacting||lock>0);$('flower-status').textContent=flowerDragging?(flowerRemaining(drag)>0?`水量 ${Math.ceil(flowerRemaining(drag))} 秒`:'水用完了'):lock?`等 ${Math.floor(lock/60)}:${String(lock%60).padStart(2,'0')}`:due?'花口渴了':`約 ${Math.max(1,Math.ceil((CatRoom.FLOWER_RULES.intervalMs-(now-flower.lastWateredAt))/60000))} 分`;$('flower-water').title=lock?'澆太多了，等倒數結束再澆':'拖水壺靠近花朵，自動出水最多 3 秒';$('flower-repair').disabled=!started||world.interacting||!world.flowerDamaged(now)||world.bells<10;$('flower-repair-status').textContent=world.flowerDamaged(now)?(world.bells<10?'鈴鐺不足 · 10 枚鈴鐺':'10 枚鈴鐺 · 髒亂需自行清理'):'花已恢復';updateRoomHint(healthHud());}
 function reportAudioFailure(error,mode,src){
  console.error('[Lumi & Hoya audio]',{error:error?.name||'Error',message:error?.message||String(error),mode,src});
 }
@@ -1083,7 +1085,7 @@ function projectLife(x,y){
 }
 let bodyTap=null;
 function hit(c,p){const feet=c.y-(c.z||0)-(c.lift||0);return Math.abs(p.x-c.x)<22&&p.y>feet-44&&p.y<feet+8;}
-canvas.addEventListener('pointerdown',e=>{if(!started||drag||pointerId!==null)return;unlock().then(flushAmbientSound);pointerId=e.pointerId;canvas.setPointerCapture(e.pointerId);const p=screenPoint(e),q=toWorld(p);bodyTap=null;
+canvas.addEventListener('pointerdown',e=>{if(!started||drag||pointerId!==null||world.pendingTreat)return;unlock().then(flushAmbientSound);pointerId=e.pointerId;canvas.setPointerCapture(e.pointerId);const p=screenPoint(e),q=toWorld(p);bodyTap=null;
  if(!world.wolf&&!world.rewardFood&&!(world.storm?.thunderStarted&&!world.storm.curtainClosed)){
   const candidates=world.close?world.cats.filter(c=>c.id===world.close):[...world.cats].sort((a,b)=>lifeRoom.pose(b).y-lifeRoom.pose(a).y);
   for(const cat of candidates){
@@ -1093,7 +1095,7 @@ canvas.addEventListener('pointerdown',e=>{if(!started||drag||pointerId!==null)re
   }
   if(bodyTap){if(world.close)stroke={...p,time:e.timeStamp};return;}
  }
- if(world.storm?.thunderStarted&&!world.storm.curtainClosed&&q.x>=8&&q.x<=127&&q.y>=18&&q.y<=156){world.closeStormCurtain();save();hud();return;}if(world.critter?.kind==='food-mouse'&&world.hitCritter(q.x,q.y))return;if(world.storm?.thunderStarted&&!world.storm.curtainClosed&&world.paintingAt(q.x,q.y)){openPaintingPanel();return;}if(world.hitFlies(q.x,q.y))return;if(world.storm?.thunderStarted&&!world.storm.curtainClosed)return;if(!world.interacting&&world.cleanFlowerAt(q.x,q.y)){save();hud();return;}if(world.resetObject(q.x,q.y)){save();hud();return;}if(world.hitMosquito(q.x,q.y))return;if(world.hitCritter(q.x,q.y))return;if(world.hitGecko(q.x,q.y))return;if(!world.interacting&&!world.cats.some(c=>hit(c,q))&&Math.abs(q.x-world.fountain.x)<22&&q.y>=world.fountain.y-40&&q.y<=world.fountain.y+6){world.refillWater();save();hud();return;}if(!world.interacting&&Math.hypot(q.x-world.yarn.x,q.y-world.yarn.y)<13){world.playYarn();return;}const flowerNote=!world.cats.some(c=>hit(c,q))&&wonders.inspect(world,q.x,q.y);if(flowerNote){notify(flowerNote,6);return;}if(world.ownsCollection('photos')&&!world.interacting&&q.x>=220&&q.x<=259&&q.y>=68&&q.y<=119){polaroidFeature?.openAlbum();return;}
+ if(world.storm?.thunderStarted&&!world.storm.curtainClosed&&q.x>=8&&q.x<=127&&q.y>=18&&q.y<=156){world.closeStormCurtain();save();hud();return;}if(world.critter?.kind==='food-mouse'&&world.hitCritter(q.x,q.y))return;if(world.storm?.thunderStarted&&!world.storm.curtainClosed&&world.paintingAt(q.x,q.y)){openPaintingPanel();return;}if(world.hitFlies(q.x,q.y))return;if(world.storm?.thunderStarted&&!world.storm.curtainClosed)return;if(!world.interacting&&world.cleanFlowerAt(q.x,q.y)){save();hud();return;}if(world.resetObject(q.x,q.y)){save();hud();return;}if(world.hitMosquito(q.x,q.y))return;if(world.hitCritter(q.x,q.y))return;if(world.hitGecko(q.x,q.y))return;if(!world.interacting&&!world.cats.some(c=>hit(c,q))&&Math.abs(q.x-world.fountain.x)<22&&q.y>=world.fountain.y-40&&q.y<=world.fountain.y+6){world.refillWater();save();hud();return;}if(!world.interacting&&Math.hypot(q.x-world.yarn.x,q.y-world.yarn.y)<13){world.playYarn();return;}const flowerNote=!world.cats.some(c=>hit(c,q))&&wonders.inspect(world,q.x,q.y);if(flowerNote){notify(flowerNote,6);return;}if(world.displayed('photos')&&!world.interacting&&q.x>=220&&q.x<=259&&q.y>=68&&q.y<=119){polaroidFeature?.openAlbum();return;}
  if(!world.interacting&&!world.cats.some(c=>hit(c,q))){
   const furniture=q.x>=101&&q.x<=140&&q.y>=184&&q.y<=235?'tree':q.x>=34&&q.x<=97&&q.y>=164&&q.y<=188?'hammock':q.x>=223&&q.x<=243&&q.y>=138&&q.y<=155?'projector':null;
   if(furniture&&world.visitCollection(furniture))return;
@@ -1124,11 +1126,23 @@ flowerTool.addEventListener('pointerdown',e=>{if(!started||world.interacting||dr
 flowerTool.addEventListener('pointermove',e=>{if(drag?.type!=='flower-water'||drag.id!==e.pointerId)return;if(world.interacting){finishFlowerDrag();hud();return;}e.preventDefault();const now=performance.now(),point=screenPoint(e),inside=flowerDropAt(point);updateFlowerFlow(drag,now);drag.flowStartedAt=null;Object.assign(drag,point,{inside});if(inside&&drag.waterRemaining>0){if(!drag.watered&&world.waterFlower()){drag.watered=true;drag.spills=world.flowerCare.waterings.length>=3;world.flowerPourUntil=0;save();}if(drag.watered)drag.flowStartedAt=now;}});
 flowerTool.addEventListener('pointerup',e=>{if(drag?.type!=='flower-water'||drag.id!==e.pointerId)return;finishFlowerDrag();hud();});
 for(const event of ['pointercancel','lostpointercapture'])flowerTool.addEventListener(event,()=>{if(drag?.source===flowerTool){finishFlowerDrag();hud();}});
-$('flower-repair').onclick=()=>{if(!started||world.interacting)return;if(world.repairFlower()){save();closeRewardPanel();}hud();};
-$('deworm-buy').onclick=()=>{if(!started)return;if(world.useDewormer()){save();closeRewardPanel();}else notify('貓咪生病時，請先完成房間照護。');hud();};
+function confirmPurchase(name,price,effect,buy){
+ openRoomDialog(name,true);
+ const cancel=actionButton('取消',()=>roomDialog.close());
+ const confirm=actionButton('確認購買',()=>{
+  if(!roomDialog.open)return;
+  roomDialog.close();
+  if(!buy()){notify('現在無法使用，請稍後再試。');return;}
+  closeRewardPanel();
+  save();hud();
+ },'dialog-primary');
+ dialogBody.replaceChildren(makeText('p',`${price} 枚鈴鐺 · ${effect}`),cancel,confirm);
+}
+$('flower-repair').onclick=()=>confirmPurchase('立即修復花朵',10,'花朵立即恢復',()=>world.repairFlower());
+$('deworm-buy').onclick=()=>confirmPurchase('驅蟲滴劑',HEALTH_RULES.dropsPrice,'3 天驅蟲保護',()=>world.useDewormer());
 $('shop-close').onclick=closeRewardPanel;
 $('painting-shop').onclick=openPaintingPanel;
-$('bed-rental').onclick=()=>{if(world.purchaseSeasonalBed('rental')){save();hud();closeRewardPanel();}};
+$('bed-rental').onclick=()=>{if(world.seasonalBed.mode==='rental'){world.toggleCollection('bed');save();hud();closeRewardPanel();return;}if(world.purchaseSeasonalBed('rental')){save();hud();closeRewardPanel();}};
 $('care-alert').onclick=()=>{
  if(!started)return;
  const id=$('care-alert').dataset.cat,c=world.cats.find(cat=>cat.id===id);
@@ -1142,16 +1156,62 @@ $('care-alert').onclick=()=>{
 function closePaintingPanel(){$('painting-panel').hidden=true;}
 function renderPaintingPanel(){const host=$('painting-panel').querySelector('div'),nodes=[];paintingNames.forEach((name,index)=>{if(index===0||index===6){const title=document.createElement('strong');title.textContent=index===0?'世界名畫':'角色與貓咪';nodes.push(title);}const button=document.createElement('button'),thumb=paintingThumbnail(index),text=document.createElement('span'),price=document.createElement('small');button.type='button';button.dataset.painting=String(index);text.textContent=name;price.textContent=`${PAINTING_PRICE} 枚鈴鐺`;text.appendChild(price);button.append(thumb,text);button.setAttribute('aria-current',String(index===world.paintingIndex));button.disabled=index!==world.paintingIndex&&world.bells<PAINTING_PRICE;button.onclick=()=>{if(world.selectPainting(index)){save();closePaintingPanel();}hud();};nodes.push(button);});host.replaceChildren(...nodes);}
 function openPaintingPanel(){closeRewardPanel();renderPaintingPanel();$('painting-panel').hidden=false;notify(`選一幅想掛的像素畫，更換一次 ${PAINTING_PRICE} 枚鈴鐺。`);}
-document.querySelectorAll('[data-reward]').forEach(source=>{
- source.addEventListener('pointerdown',e=>{const kind=source.dataset.reward,item=REWARD_FOODS[kind];if(!started||world.rewardFood||drag||pointerId!==null)return;if(world.bells<item.price){notify(`鈴鐺不足，${item.name}需要 ${item.price} 枚鈴鐺。`);return;}e.preventDefault();unlock();source.setPointerCapture(e.pointerId);drag={type:'reward',kind,id:e.pointerId,source,...screenPoint(e),inside:false};source.setAttribute('aria-pressed','true');notify(`把${item.name}拖到房間空曠的地板。`);hud();});
- source.addEventListener('pointermove',e=>{if(drag?.type!=='reward'||drag.source!==source||e.pointerId!==drag.id)return;e.preventDefault();const shown=screenPoint(e),p=toWorld(shown);Object.assign(drag,shown,{inside:world.validFloorDrop(p.x,p.y)});hud();});
- source.addEventListener('pointerup',e=>{if(drag?.type!=='reward'||drag.source!==source||e.pointerId!==drag.id)return;const shown=screenPoint(e),p=toWorld(shown),placed=drag.inside&&world.placeRewardFood(drag.kind,p.x,p.y);source.setAttribute('aria-pressed','false');drag=null;if(placed){closeRewardPanel();syncAudioToGameState();save();}else notify('請放在空曠地板；取消或無效位置不會扣 枚鈴鐺。');hud();});
- for(const type of ['pointercancel','lostpointercapture'])source.addEventListener(type,()=>{if(drag?.source===source){source.setAttribute('aria-pressed','false');drag=null;notify('已取消，枚鈴鐺 沒有扣除。');hud();}});
-});
-$('start').onclick=event=>{started=true;pageAudioSuspended=false;threatAudioPermission=null;if(stormDebug)world.startStorm();if(skyDebug){world.outdoorNight=true;world.meteor={age:0,x:43,y:46};world.firework={age:0,x:83,y:68,color:1};}if(scratchDebug){world.messyObjects.catTree=false;const c=world.cats[0];Object.assign(c,{x:57,y:253,tx:57,ty:253,level:0,z:0,lift:0,goal:null,facing:-1});world.set(c,'scratch-tree',999);}if(rollDebug)world.cats.forEach((c,i)=>{Object.assign(c,{x:i?170:108,y:263,tx:i?170:108,ty:263,level:0,z:0,lift:0,goal:null});world.set(c,'reward-roll',999);});if(pawDebug){world.bird={phase:'perch',age:0,id:world.time,direction:1,variant:0,kind:'bird',perchY:80,pawAt:999,pawDone:true,watcher:'hoya'};const c=world.cats.find(cat=>cat.id==='hoya');Object.assign(c,{x:92,y:258,tx:92,ty:258,level:4,z:110,lift:0,goal:null,facing:-1,windowIntent:'bird'});world.set(c,'window-paw',999);}try{music=localStorage.getItem('lh-muted')!=='true';}catch{music=true;}soundHud();resumePageAudio(event.isTrusted).then(ready=>{if(ready){bgmClock=0;sound('meow');}});$('intro').classList.add('leaving');setTimeout(()=>$('intro').hidden=true,750);notify(stormDebug?'雨雲正聚集，留意窗外。':scratchDebug?'Lumi 正在示範抓高高的跳台柱。':rollDebug?'Lumi 和 Hoya 正在開心翻肚打滾。':pawDebug?'Hoya 正在右側窗台伸手拍小鳥。':'');lifeRoom.start();hud();};
+const floatingTreat=$('floating-treat'),cancelTreat=$('cancel-treat');
+function showTreat(){
+ const kind=world.pendingTreat;
+ floatingTreat.hidden=cancelTreat.hidden=!kind;
+ floatingTreat.style.left=floatingTreat.style.top='50%';
+ if(kind){
+  floatingTreat.textContent=productIcons[kind];
+  floatingTreat.setAttribute('aria-label',REWARD_FOODS[kind].name);
+ }
+}
+for(const button of treatButtons){
+ button.onclick=()=>{
+  const kind=button.dataset.reward,item=REWARD_FOODS[kind];
+  confirmPurchase(item.name,item.price,`一起享用的貓心情 +${item.mood}`,()=>{
+   if(!world.reserveTreat(kind))return false;
+   showTreat();
+   notify('點貓餵食，或把點心拖到貓附近。');
+   return true;
+  });
+ };
+}
+cancelTreat.onclick=()=>{
+ world.cancelTreat();
+ showTreat();save();hud();
+};
+function offerTreat(event,nearby){
+ if(!world.pendingTreat)return;
+ const point=toWorld(screenPoint(event));
+ const found=world.cats.some(cat=>{
+  const pose=lifeRoom.pose(cat);
+  const feet=pose.y-(pose.z||0)-(pose.lift||0);
+  return !world.careBlocked(cat)&&(hit(pose,point)||nearby&&Math.hypot(point.x-pose.x,point.y-feet+18)<42);
+ });
+ if(!found){notify('請把點心拖到貓附近。');return;}
+ if(!world.serveTreat()){notify('請稍後再餵食。');return;}
+ showTreat();save();hud();
+}
+canvas.addEventListener('pointerup',event=>offerTreat(event,false));
+floatingTreat.onpointerdown=event=>{
+ if(!event.isPrimary)return;
+ floatingTreat.setPointerCapture(event.pointerId);
+};
+floatingTreat.onpointermove=event=>{
+ if(!floatingTreat.hasPointerCapture(event.pointerId))return;
+ const bounds=canvas.getBoundingClientRect();
+ floatingTreat.style.left=clamp(event.clientX-bounds.left,24,bounds.width-24)+'px';
+ floatingTreat.style.top=clamp(event.clientY-bounds.top,24,bounds.height-24)+'px';
+};
+floatingTreat.onpointerup=event=>{
+ if(floatingTreat.hasPointerCapture(event.pointerId))offerTreat(event,true);
+};
+floatingTreat.onpointercancel=showTreat;
+$('start').onclick=event=>{started=true;showTreat();pageAudioSuspended=false;threatAudioPermission=null;if(stormDebug)world.startStorm();if(skyDebug){world.outdoorNight=true;world.meteor={age:0,x:43,y:46};world.firework={age:0,x:83,y:68,color:1};}if(scratchDebug){world.messyObjects.catTree=false;const c=world.cats[0];Object.assign(c,{x:57,y:253,tx:57,ty:253,level:0,z:0,lift:0,goal:null,facing:-1});world.set(c,'scratch-tree',999);}if(rollDebug)world.cats.forEach((c,i)=>{Object.assign(c,{x:i?170:108,y:263,tx:i?170:108,ty:263,level:0,z:0,lift:0,goal:null});world.set(c,'reward-roll',999);});if(pawDebug){world.bird={phase:'perch',age:0,id:world.time,direction:1,variant:0,kind:'bird',perchY:80,pawAt:999,pawDone:true,watcher:'hoya'};const c=world.cats.find(cat=>cat.id==='hoya');Object.assign(c,{x:92,y:258,tx:92,ty:258,level:4,z:110,lift:0,goal:null,facing:-1,windowIntent:'bird'});world.set(c,'window-paw',999);}try{music=localStorage.getItem('lh-muted')!=='true';}catch{music=true;}soundHud();resumePageAudio(event.isTrusted).then(ready=>{if(ready){bgmClock=0;sound('meow');}});$('intro').classList.add('leaving');setTimeout(()=>$('intro').hidden=true,750);notify(stormDebug?'雨雲正聚集，留意窗外。':scratchDebug?'Lumi 正在示範抓高高的跳台柱。':rollDebug?'Lumi 和 Hoya 正在開心翻肚打滾。':pawDebug?'Hoya 正在右側窗台伸手拍小鳥。':'');lifeRoom.start();hud();};
 $('music').onclick=event=>{music=!music;if(music)resumePageAudio(event.isTrusted).then(ready=>{if(ready){bgmClock=0;sound('meow');}});else stopAudio();soundHud();try{localStorage.setItem('lh-muted',String(!music));}catch{}};
 $('care-score').onclick=()=>{const panel=$('care-breakdown'),open=panel.hidden;panel.hidden=!open;$('care-score').setAttribute('aria-expanded',String(open));};
-document.addEventListener('pointerdown',e=>{if(!$('reward-panel').hidden&&!e.target?.closest?.('#reward-panel')&&!e.target?.closest?.('#reward-open'))closeRewardPanel();if(!$('painting-panel').hidden&&!e.target?.closest?.('#painting-panel'))closePaintingPanel();if(music){if(pageAudioSuspended)resumePageAudio(e.isTrusted);else{syncAudioToGameState(true);unlock().then(ready=>{if(ready){syncMosquitoBuzz();flushAmbientSound();}});}}},{capture:true});
+document.addEventListener('pointerdown',e=>{if(!roomDialog.open&&!$('reward-panel').hidden&&!e.target?.closest?.('#reward-panel')&&!e.target?.closest?.('#reward-open'))closeRewardPanel();if(!$('painting-panel').hidden&&!e.target?.closest?.('#painting-panel'))closePaintingPanel();if(music){if(pageAudioSuspended)resumePageAudio(e.isTrusted);else{syncAudioToGameState(true);unlock().then(ready=>{if(ready){syncMosquitoBuzz();flushAmbientSound();}});}}},{capture:true});
 addEventListener('storage',e=>{if(e.key==='lh-muted'){music=e.newValue!=='true';if(music)resumePageAudio();else stopAudio();soundHud();}});
 addEventListener('blur',()=>{pauseSimulation();suspendPageAudio();startHiddenStormClock();});
 addEventListener('focus',()=>{resumeSimulation();resumePageAudio();});
