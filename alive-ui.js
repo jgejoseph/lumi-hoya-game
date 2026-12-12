@@ -267,7 +267,7 @@ class LifeRoom {
  openLittle(outcome=null){
   const {button,text}=this.ui,day=this.life.today(),items=this.life.littleEvents();
   const current=items.find(item=>!Object.prototype.hasOwnProperty.call(day.choices,item[0]));
-  const nodes=[text('p','今天房間裡的小事','dialog-muted')];
+  const nodes=[text('p','純敘事。無鈴鐺、無數值變動，也不會啟動引擎事件。','dialog-muted')];
   if(outcome)nodes.push(text('p',outcome,'dialog-result'));
   if(current){
    const [id,title,prompt,...choices]=current;
@@ -296,7 +296,7 @@ class LifeRoom {
  }
  openGuide(outcome=null){
   const {button,text}=this.ui;
-  const nodes=[text('p','看牠的個性，選擇輕聲招呼或安靜陪著。','dialog-muted')];
+  const nodes=[text('p','按個性選擇招呼方式。互動只記錄圖鑑，無鈴鐺，也不影響貓咪數值。','dialog-muted')];
   if(outcome)nodes.push(text('p',outcome,'dialog-result'));
   if(this.life.visitor)nodes.push(button('去看看窗邊的客人',()=>this.openVisitor(),'dialog-primary'));
   const cards=document.createElement('ul');cards.className='visitor-guide';
@@ -315,7 +315,7 @@ class LifeRoom {
  openVisitor(){
   if(!this.life.visitor){this.openGuide();return;}
   const {item}=this.life.visitor,{text,button}=this.ui;
-  const nodes=[text('h3',item.name+' · '+item.kind),text('p',item.nature)];
+  const nodes=[text('h3',item.name+' · '+item.kind),text('p',item.nature+' 這次互動只記錄圖鑑，無鈴鐺，也不影響貓咪數值。')];
   for(const [label,greet] of [['輕聲打招呼',true],['安靜看著牠',false]])
    nodes.push(button(label,()=>{
     const outcome=this.life.answerVisitor(greet);
@@ -330,7 +330,7 @@ class LifeRoom {
    card.className='life-letter';
    card.append(text('small',entry.date+' · '+NAMES[id]),text('p',content));entry.unread=false;
    return card;
-  }):[text('p','離開房間兩小時後再回來，這裡就會有貓咪留下的小紙條。')];
+  }):[text('p','離線滿 2 小時再回來，就會收到貓咪的小紙條。')];
   this.open('小紙條','letters',nodes);
   this.updateBadges();this.ui.save();
  }
@@ -347,7 +347,7 @@ class LifeRoom {
    return;
   }
   this.open('晚安，Lumi 和 Hoya','goodnight',[
-   text('p','Lumi 踩了踩睡墊，Hoya 已經把尾巴收好了。'),
+   text('p','每晚首次關燈，兩貓心情各加 4。關燈未滿 10 分鐘就重開，兩貓心情各減 4、怒氣各加 15。隔天早晨沒有固定獎勵。'),
    button('關燈',()=>{
     this.world.toggleNight();
     if(this.world.isGoodnightMode){

@@ -564,13 +564,13 @@ function renderCare(){
   if(index===step||step===3&&index===2)row.setAttribute('aria-current','step');
   steps.append(row);
  });
- const nodes=[scene,makeText('p',copy,'dialog-result'),steps,makeText('p',remaining?`本週前兩次照護還有 ${remaining} 次。每次的三步照護皆免費。`:'三步照護仍可免費完成。','dialog-muted')];
+ const nodes=[scene,makeText('p',copy,'dialog-result'),steps,makeText('p',remaining?`三步照護免費（0 枚鈴鐺）。本週前兩次照護的計數還剩 ${remaining} 次。`:'三步照護免費（0 枚鈴鐺）。','dialog-muted')];
  if(step<3){
   nodes.push(actionButton(CARE_STEPS[step].label,()=>{
    if(world.advanceCare(patient.id,step)){save();hud();}
   },'dialog-primary'));
  }
- const skip=actionButton('使用 20 枚鈴鐺立即恢復',()=>{
+ const skip=actionButton('跳過照護，立即恢復（20 枚鈴鐺）',()=>{
    if(world.skipCare(patient.id)){save();hud();}
   },'dialog-secondary');
  skip.disabled=world.bells<HEALTH_RULES.skipPrice;
@@ -669,11 +669,11 @@ function shopHud(){
 function healthHud(){
  const blocked=!!world.ambulance||!!world.rewardFood;
  const remaining=Math.max(0,Math.ceil((Math.min(...world.cats.map(cat=>cat.health.protectedUntil))-world.healthClock)/86400000));
- $('deworm-status').textContent=`${HEALTH_RULES.dropsPrice} 枚鈴鐺 · 3 天保護${remaining?` · 尚有 ${remaining} 天`:''}`;
+ $('deworm-status').textContent=`${HEALTH_RULES.dropsPrice} 枚鈴鐺 · 3 天驅蟲保護${remaining?` · 尚有 ${remaining} 天`:''}`;
  $('deworm-buy').disabled=!started||blocked||world.cats.some(cat=>cat.health.sick||cat.health.hospital)||world.bells<HEALTH_RULES.dropsPrice;
  const patient=world.cats.find(c=>c.health.sick||c.health.hospital)||world.cats.find(c=>c.health.dizzy),alert=$('care-alert');
  alert.hidden=!started||!patient;alert.textContent=patient?world.healthHint(patient):'';alert.dataset.cat=patient?.id||'';
- if(patient)$('hint').textContent=patient.health.sick?'餵水、安撫、休息，陪牠慢慢好起來。':'點上方照護提示，選取需要幫忙的貓咪。';
+ if(patient)$('hint').textContent=patient.health.sick?'餵水、安撫、休息，三步照護免費（0 枚鈴鐺）。':'點上方照護提示，選取需要幫忙的貓咪。';
  treatButtons.forEach(b=>{b.disabled=blocked||world.cats.every(c=>world.careBlocked(c))||world.bells<REWARD_FOODS[b.dataset.reward].price;});
  renderCare();
 }
@@ -775,7 +775,7 @@ function stopStroke(e){
  if(e.type==='pointerup'&&tapped&&Math.hypot(e.clientX-tapped.x,e.clientY-tapped.y)<=9)lifeRoom.tap(tapped.cat,tapped.part);
 }
 for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,stopStroke);
-function dragStart(e,type){if(!started||world.interacting||drag||pointerId!==null)return;e.preventDefault();unlock();const source=e.currentTarget;source.setPointerCapture(e.pointerId);drag={type,id:e.pointerId,source,...screenPoint(e),inside:false};notify(type==='scoop'?'把鏟子拖到右下角貓砂盆。':type==='food'?'把小碗拖到房間地板上。':'移動羽毛，選中的貓會持續追著玩。');hud();}
+function dragStart(e,type){if(!started||world.interacting||drag||pointerId!==null)return;e.preventDefault();unlock();const source=e.currentTarget;source.setPointerCapture(e.pointerId);drag={type,id:e.pointerId,source,...screenPoint(e),inside:false};notify(type==='scoop'?'拖鏟子到右下角砂盆。累積到 3 坨才可能有蒼蠅，蒼蠅本身不扣潔淨。':type==='food'?'把小碗拖到房間地板上。':'移動羽毛，選中的貓會持續追著玩。');hud();}
 function offsetTool(p,type){return type==='food'?p:{x:p.x-22,y:p.y+18};}
  for(const type of ['food','toy','scoop']){const source=$(type);source.addEventListener('pointerdown',e=>dragStart(e,type));source.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;if(world.interacting){drag=null;world.toy=null;return;}e.preventDefault();const pointer=screenPoint(e),shown=offsetTool(pointer,type),p=toWorld(shown);if(type==='toy'){p.x=clamp(p.x,world.floorBounds.left+2,world.floorBounds.right-2);p.y=clamp(p.y,20,world.floorBounds.bottom);}Object.assign(drag,shown,{inside:p.x>=world.floorBounds.left&&p.x<=world.floorBounds.right&&p.y>=205&&p.y<=world.floorBounds.bottom});if(type==='toy'){if(drag.lastToyPoint&&Math.hypot(p.x-drag.lastToyPoint.x,p.y-drag.lastToyPoint.y)>2)drag.toyMovingUntil=world.time+.35;drag.lastToyPoint=p;world.toy=world.toyAt(p.x,p.y);if(world.toy)world.toy.movingUntil=drag.toyMovingUntil||-1;drag.inside=!!world.toy;if(world.toy&&elapsed-lastBell>.35){lastBell=elapsed;sound('toy');}}else if(type==='scoop'){const over=p.x>=world.litter.x-23&&p.x<=world.litter.x+25&&p.y>=world.litter.y-17&&p.y<=world.litter.y+21;drag.inside=over;if(over&&!drag.attempted){drag.attempted=true;drag.session=world.beginLitterCleaning();}if(over&&drag.session){if(drag.lastWorld){drag.distance=(drag.distance||0)+Math.hypot(p.x-drag.lastWorld.x,p.y-drag.lastWorld.y);while(drag.distance>=15&&drag.session.progress<drag.session.required){drag.distance-=15;world.scoopLitter(drag.session);}}drag.lastWorld=p;}else drag.lastWorld=null;}});source.addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;const shown=offsetTool(screenPoint(e),type),p=toWorld(shown);if(type==='food'){if(world.dropFood(p.x,p.y))sound('toy');else if(world.foods.length>=2)notify('房間最多放兩盤。');else notify('放在地毯附近的地板上就可以了。');}else if(type==='scoop'&&drag.session&&drag.session.progress<drag.session.required)notify(`再擦 ${drag.session.required-drag.session.progress} 下就乾淨了。`);world.toy=null;drag=null;save();hud();});for(const event of ['pointercancel','lostpointercapture'])source.addEventListener(event,()=>{if(drag?.source===source){drag=null;world.toy=null;hud();}});}
 function closeRewardPanel(){const panel=$('reward-panel');panel.hidden=true;$('reward-open').setAttribute('aria-expanded','false');}
@@ -785,7 +785,7 @@ function flowerRemaining(d,now=performance.now()){return Math.max(0,d.waterRemai
 function updateFlowerFlow(d,now=performance.now()){if(d.flowStartedAt===null)return;const used=Math.min(d.waterRemaining,Math.max(0,(now-d.flowStartedAt)/1000));d.waterRemaining-=used;if(d.spills)world.recordFlowerSpill(used);d.flowStartedAt=d.waterRemaining>0?now:null;}
 function finishFlowerDrag(){if(drag?.type!=='flower-water')return;updateFlowerFlow(drag);if(drag.watered)save();drag=null;}
 const flowerTool=$('flower-water');
-flowerTool.addEventListener('pointerdown',e=>{if(!started||world.interacting||drag||pointerId!==null||flowerTool.disabled)return;e.preventDefault();unlock();flowerTool.setPointerCapture(e.pointerId);drag={type:'flower-water',id:e.pointerId,source:flowerTool,...screenPoint(e),inside:false,waterRemaining:3,flowStartedAt:null,watered:false};notify('把水壺靠近花朵就會出水，移開暫停，放開收起。');hud();});
+flowerTool.addEventListener('pointerdown',e=>{if(!started||world.interacting||drag||pointerId!==null||flowerTool.disabled)return;e.preventDefault();unlock();flowerTool.setPointerCapture(e.pointerId);drag={type:'flower-water',id:e.pointerId,source:flowerTool,...screenPoint(e),inside:false,waterRemaining:3,flowStartedAt:null,watered:false};notify('花口渴時會垂下。把水壺靠近花朵澆水，移開會暫停。');hud();});
 flowerTool.addEventListener('pointermove',e=>{if(drag?.type!=='flower-water'||drag.id!==e.pointerId)return;if(world.interacting){finishFlowerDrag();hud();return;}e.preventDefault();const now=performance.now(),point=screenPoint(e),inside=flowerDropAt(point);updateFlowerFlow(drag,now);drag.flowStartedAt=null;Object.assign(drag,point,{inside});if(inside&&drag.waterRemaining>0){if(!drag.watered&&world.waterFlower()){drag.watered=true;drag.spills=world.flowerCare.waterings.length>=3;world.flowerPourUntil=0;save();}if(drag.watered)drag.flowStartedAt=now;}});
 flowerTool.addEventListener('pointerup',e=>{if(drag?.type!=='flower-water'||drag.id!==e.pointerId)return;finishFlowerDrag();hud();});
 for(const event of ['pointercancel','lostpointercapture'])flowerTool.addEventListener(event,()=>{if(drag?.source===flowerTool){finishFlowerDrag();hud();}});

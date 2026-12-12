@@ -44,10 +44,10 @@ const TOUCH={
  ]
 };
 const PAIRS=[
- {id:'cushion',title:'搶睡墊',start:'Lumi 和 Hoya 同時看中了睡墊的暖角。',automatic:'牠們各退一小步，背靠背分了一塊睡墊。',lumi:'你輕輕拍拍 Lumi，牠往旁邊挪，把暖角分給 Hoya。',hoya:'你陪 Hoya 坐下來，Lumi 跑去替自己踩了另一個角落。',stats:[1,-1]},
- {id:'sun',title:'一起曬太陽',start:'陽光移到窗下，兩隻貓一起追著那塊暖光。',automatic:'牠們把前腳伸進同一塊陽光裡。',lumi:'Lumi 跟著你的手伸了個大懶腰，Hoya 也伸出一隻腳。',hoya:'你留了一點空位給 Hoya，牠靠近 Lumi 一起瞇起眼。',stats:[1,1]},
- {id:'chase',title:'追逐',start:'Lumi 偷拍一下毛線球，Hoya 立刻追了過來。',automatic:'牠們跑完最後一圈，把毛線球留在地毯中央。',lumi:'你讓 Lumi 沿著地毯轉彎，Hoya 擺擺尾巴就追上了。',hoya:'Hoya 在你身邊急停，Lumi 撲空後乾脆坐了下來。',stats:[1,-1]},
- {id:'sleep',title:'一起睡',start:'Hoya 先團成一圈，Lumi 貼著牠找到了位置。',automatic:'兩串呼吸聲慢慢對上了拍子。',lumi:'你替 Lumi 留出前腳的位置，牠貼近 Hoya 繼續睡。',hoya:'你安靜地陪著 Hoya，牠把尾巴往 Lumi 那邊挪了挪。',stats:[1,1]}
+ {id:'cushion',title:'搶睡墊',start:'新版兩貓互動 · 搶睡墊。Lumi 和 Hoya 同時看中了暖角。',automatic:'牠們各退一小步，背靠背分了一塊睡墊。',lumi:'你輕輕拍拍 Lumi，牠往旁邊挪，把暖角分給 Hoya。',hoya:'你陪 Hoya 坐下來，Lumi 跑去替自己踩了另一個角落。',stats:[1,-1]},
+ {id:'sun',title:'一起曬太陽',start:'新版兩貓互動 · 一起曬太陽。陽光移到窗下，牠們一起追著那塊暖光。',automatic:'牠們把前腳伸進同一塊陽光裡。',lumi:'Lumi 跟著你的手伸了個大懶腰，Hoya 也伸出一隻腳。',hoya:'你留了一點空位給 Hoya，牠靠近 Lumi 一起瞇起眼。',stats:[1,1]},
+ {id:'chase',title:'追逐',start:'新版兩貓互動 · 追逐。這場追逐不弄亂房間。舊引擎社交的追逐可能弄亂房間。',automatic:'牠們跑完最後一圈，把毛線球留在地毯中央。',lumi:'你讓 Lumi 沿著地毯轉彎，Hoya 擺擺尾巴就追上了。',hoya:'Hoya 在你身邊急停，Lumi 撲空後乾脆坐了下來。',stats:[1,-1]},
+ {id:'sleep',title:'一起睡',start:'新版兩貓互動 · 一起睡。Hoya 先團成一圈，Lumi 貼著牠找到了位置。',automatic:'兩串呼吸聲慢慢對上了拍子。',lumi:'你替 Lumi 留出前腳的位置，牠貼近 Hoya 繼續睡。',hoya:'你安靜地陪著 Hoya，牠把尾巴往 Lumi 那邊挪了挪。',stats:[1,1]}
 ];
 const LITTLE_EVENTS=[
  ['bird','窗外小鳥','一隻小鳥停在窗沿，歪頭看看裡面。',['陪 Lumi 靜靜看','Lumi 把叫聲吞回去，和你一起看牠飛走。'],['拉開一點窗簾','陽光剛好照進來，Hoya 把鼻子貼在了玻璃上。']],
@@ -72,11 +72,11 @@ const LITTLE_EVENTS=[
  ['moon','地上的月亮','窗框把月光切成方方的小塊。',['陪 Lumi 追月光','Lumi 四隻腳都踩上去，光還好好留在原地。'],['在旁邊坐著看','Hoya 團起來，把一點月光留在尾巴外面。']]
 ];
 const VISITORS=[
- {id:'mikan',name:'蜜柑',kind:'橘貓',nature:'好奇，喜歡有人先打招呼。',color:'#cf9a5f',dark:'#ac754a',reply:'蜜柑把鼻尖靠到窗上，回了一聲很亮的喵。',likesGreeting:true},
- {id:'ink',name:'墨墨',kind:'黑貓',nature:'很害羞，喜歡有人先安靜坐著。',color:'#555260',dark:'#3c3943',reply:'墨墨終於探出半張臉，安靜地眨了眼。',likesGreeting:false},
- {id:'patch',name:'小斑',kind:'三花',nature:'外向，聽到招呼會繞回來。',color:'#e6c590',dark:'#976e56',reply:'小斑的花尾巴彎了起來，在窗邊多留一會。',likesGreeting:true},
- {id:'snow',name:'小雪',kind:'白貓',nature:'安靜，容易被太大的動作嚇到。',color:'#f4eee0',dark:'#beb1aa',reply:'小雪輕輕踩上窗沿，讓你看清了牠的白耳朵。',likesGreeting:false},
- {id:'mist',name:'灰灰',kind:'灰虎斑',nature:'膽子大，願意靠近輕聲招呼的人。',color:'#9ba29b',dark:'#646e6a',reply:'灰灰甩了一下尾巴，回頭跟你打了個招呼。',likesGreeting:true}
+ {id:'mikan',name:'蜜柑',kind:'橘貓',nature:'蜜柑很好奇。輕聲打招呼，牠就會靠近。',color:'#cf9a5f',dark:'#ac754a',reply:'蜜柑把鼻尖靠到窗上，回了一聲很亮的喵。',likesGreeting:true},
+ {id:'ink',name:'墨墨',kind:'黑貓',nature:'墨墨很害羞。安靜看著牠，牠就會探出臉。',color:'#555260',dark:'#3c3943',reply:'墨墨終於探出半張臉，安靜地眨了眼。',likesGreeting:false},
+ {id:'patch',name:'小斑',kind:'三花',nature:'小斑很外向。輕聲打招呼，牠就會繞回來。',color:'#e6c590',dark:'#976e56',reply:'小斑的花尾巴彎了起來，在窗邊多留一會。',likesGreeting:true},
+ {id:'snow',name:'小雪',kind:'白貓',nature:'小雪容易受驚。安靜看著牠，牠就會走上窗沿。',color:'#f4eee0',dark:'#beb1aa',reply:'小雪輕輕踩上窗沿，讓你看清了牠的白耳朵。',likesGreeting:false},
+ {id:'mist',name:'灰灰',kind:'灰虎斑',nature:'灰灰膽子大。輕聲打招呼，牠就會回頭。',color:'#9ba29b',dark:'#646e6a',reply:'灰灰甩了一下尾巴，回頭跟你打了個招呼。',likesGreeting:true}
 ];
 const LETTERS=[
  ['lumi','你出門後，我把毛線球找回來了。牠原來很會躲。'],
