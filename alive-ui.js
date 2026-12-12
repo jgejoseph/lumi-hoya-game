@@ -323,13 +323,8 @@ class LifeRoom {
   byId('little-open').removeAttribute('aria-label');
   this.ui.setFooterCard('little',true);
  }
- openGuide(){
-  const {button,text}=this.ui;
-  const intro=document.createElement('div');
-  intro.className='visitor-guide-intro';
-  intro.append(text('p','只記圖鑑，不影響數值。','dialog-muted'));
-  if(this.life.visitor)intro.append(button('看看訪客',()=>this.openVisitor(),'dialog-primary'));
-  const nodes=[intro];
+ visitorCards(){
+  const {text}=this.ui;
   const cards=document.createElement('ul');cards.className='visitor-guide';
   for(const v of VISITORS){
    const d=this.life.data.visitors[v.id],card=document.createElement('li'),icon=text('span','●','visitor-icon');
@@ -339,7 +334,16 @@ class LifeRoom {
     text('p',v.nature+' · 來過 '+d.visits+' 次'));
    card.append(icon,copy);cards.append(card);
   }
-  nodes.push(cards);
+  return cards;
+ }
+ openGuide(){
+  const {button,text}=this.ui;
+  const intro=document.createElement('div');
+  intro.className='visitor-guide-intro';
+  intro.append(text('p','只記圖鑑，不影響數值。','dialog-muted'));
+  if(this.life.visitor)intro.append(button('看看訪客',()=>this.openVisitor(),'dialog-primary'));
+  const nodes=[intro];
+  nodes.push(this.visitorCards());
   if(VISITORS.every(v=>this.life.data.visitors[v.id].collected))nodes.push(text('p','圖鑑集齊了！','dialog-result'));
   this.open('訪客圖鑑','guide',nodes);
  }

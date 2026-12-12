@@ -326,3 +326,13 @@ html.placing-treat, html.placing-treat body { overscroll-behavior-y: none; }
 }
 #cancel-treat { right: 8px; }
 #serve-treat { left: 8px; background: #53674a; color: white; }
+
+#reward-panel summary {
+ padding: 12px 0;
+ font-size: .9375rem;
+ font-weight: 650;
+ cursor: pointer;
+}
+#shop-visitors .visitor-guide li { padding-block: 5px; line-height: 1.4; }
+#shop-visitors .visitor-guide strong { font-size: .875rem; }
+#shop-visitors .visitor-guide p { margin: 0; font-size: .8125rem; }

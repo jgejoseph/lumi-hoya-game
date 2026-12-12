@@ -10,14 +10,21 @@ const dangerTrack='danger_bgm_v2.wav?v=20260914u2';
 const dangerPlaybackLevel=.065;
 const threatSounds=new Set(['howl','roar','bark']);
 const previewSlot=document.querySelector('meta[name="lumi-hoya-preview-slot"]')?.content;
-const testBuild=!!previewSlot||['localhost','127.0.0.1','[::1]',''].includes(location.hostname);
-const savePrefix=testBuild?'phase8-test:'+(previewSlot||'local')+':':'';
+const testBuild=true;
+const savePrefix=testBuild?'phase10-test:'+(previewSlot||'main')+':':'';
 const playStorage={
  getItem(key){return localStorage.getItem(savePrefix+key);},
  setItem(key,value){localStorage.setItem(savePrefix+key,value);}
 };
-let saved;try{saved=JSON.parse(playStorage.getItem('lumi-hoya-room-v1'));}catch{}const world=new World(saved);
-if(testBuild&&!saved)world.bells=9999;
+const roomKey='lumi-hoya-room-v1';
+let saved,firstTestVisit=false;
+try{
+ const current=playStorage.getItem(roomKey);
+ firstTestVisit=testBuild&&!current;
+ saved=JSON.parse(firstTestVisit?localStorage.getItem(roomKey):current);
+}catch{}
+const world=new World(saved);
+if(firstTestVisit)world.bells=9999;
 const wonders=new LittleWonders();
 let sunflowerBloom=(()=>{const hour=new Date().getHours();return hour>=6&&hour<18?1:0;})();
 let sunflowerDroop=world.flowerDroop();
@@ -964,8 +971,13 @@ function shopHud(){
  $('daily-open').disabled=!started;
  if($('reward-panel').hidden)return;
  const festival=CatRoom.festivalAt();
- $('festival-title').hidden=$('festival-items').hidden=!festival;
- if(festival)$('festival-title').textContent={newYear:'跨年夜',christmas:'聖誕收藏 · 每年 12/18–26',halloween:'萬聖節收藏 · 10/24–11/1',lunar:'新春收藏 · 除夕前七天至初七'}[festival];
+ const visitorList=$('shop-visitors');
+ const records=lifeRoom.life.data.visitors;
+ const signature=JSON.stringify(records);
+ if(visitorList.dataset.records!==signature){
+  visitorList.replaceChildren(lifeRoom.visitorCards());
+  visitorList.dataset.records=signature;
+ }
  const count=collectionEntries.filter(([id])=>world.ownsCollection(id)).length;
  const next=collectionEntries.find(([id])=>!world.ownsCollection(id));
  $('collection-count').textContent=`${count}/${collectionEntries.length}`;
@@ -973,11 +985,17 @@ function shopHud(){
  $('collection-next').textContent=next?`下一個　${next[1].name} · ${world.bells>=next[1].price?'可以入手':`還差 ${next[1].price-world.bells} 枚鈴鐺`}`:'永久收藏已集齊';
  collectionButtons.forEach(button=>{
   const id=button.dataset.collection,item=COLLECTIONS[id],owned=world.ownsCollection(id);
-  button.hidden=!!item.festival&&(item.festival!==festival||!!item.bundle?.some(key=>world.ownsCollection(key)));
-  button.disabled=!owned&&world.bells<item.price;
+  const offSeason=item.festival&&item.festival!==festival;
+  button.hidden=!!(item.free&&offSeason||item.bundle&&(offSeason||item.bundle.some(key=>world.ownsCollection(key))));
+  button.disabled=!owned&&(offSeason||world.bells<item.price);
   button.dataset.owned=String(owned);
   if(owned)button.setAttribute('aria-pressed',String(world.displayed(id)));
-  button.querySelector('small').textContent=owned?(item.free?'免費 · ':'')+(world.displayed(id)?'使用中 · 收起':'已收起 · 使用'):`${item.price} 枚鈴鐺`;
+  let status=`${item.price} 枚鈴鐺`;
+  if(owned){
+   const prefix=item.free?'免費 · ':item.festival?'已擁有 · ':'';
+   status=prefix+(world.displayed(id)?'使用中 · 收起':'已收起 · 使用');
+  }
+  button.querySelector('small').textContent=status;
  });
  const bed=world.seasonalBedStatus(),remaining=Math.ceil((bed.expiresAt-Date.now())/86400000);
  $('bed-rental').disabled=bed.mode==='permanent'||(bed.mode!=='rental'&&world.bells<SEASONAL_BED_RENT);
