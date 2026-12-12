@@ -72,11 +72,11 @@ const LITTLE_EVENTS=[
  ['moon','地上的月亮','月光被切成方方一小塊。',['留給 Lumi','地毯一角留給 Lumi。'],['坐著看月光','那點月光就當作晚安。']]
 ];
 const VISITORS=[
- {id:'mikan',name:'蜜柑',kind:'橘貓',nature:'喜歡輕聲打招呼',color:'#cf9a5f',dark:'#ac754a',reply:'蜜柑已收錄。',likesGreeting:true},
- {id:'ink',name:'墨墨',kind:'黑貓',nature:'喜歡安靜看著牠',color:'#555260',dark:'#3c3943',reply:'墨墨已收錄。',likesGreeting:false},
- {id:'patch',name:'小斑',kind:'三花',nature:'喜歡輕聲打招呼',color:'#e6c590',dark:'#976e56',reply:'小斑已收錄。',likesGreeting:true},
- {id:'snow',name:'小雪',kind:'白貓',nature:'喜歡安靜看著牠',color:'#f4eee0',dark:'#beb1aa',reply:'小雪已收錄。',likesGreeting:false},
- {id:'mist',name:'灰灰',kind:'灰虎斑',nature:'喜歡輕聲打招呼',color:'#9ba29b',dark:'#646e6a',reply:'灰灰已收錄。',likesGreeting:true}
+ {id:'mikan',name:'蜜柑',kind:'橘貓',nature:'喜歡輕聲打招呼',color:'#cf9a5f',dark:'#ac754a'},
+ {id:'ink',name:'墨墨',kind:'黑貓',nature:'喜歡安靜看著牠',color:'#555260',dark:'#3c3943'},
+ {id:'patch',name:'小斑',kind:'三花',nature:'喜歡輕聲打招呼',color:'#e6c590',dark:'#976e56'},
+ {id:'snow',name:'小雪',kind:'白貓',nature:'喜歡安靜看著牠',color:'#f4eee0',dark:'#beb1aa'},
+ {id:'mist',name:'灰灰',kind:'灰虎斑',nature:'喜歡輕聲打招呼',color:'#9ba29b',dark:'#646e6a'}
 ];
 const LETTERS=[
  ['lumi','毛線球找到了。'],
@@ -242,15 +242,12 @@ class Life {
   this.nextVisit=time+85+this.random()*70;
   return item;
  }
- answerVisitor(greet){
+ answerVisitor(){
   if(!this.visitor)return null;
-  const {item}=this.visitor;
+  const {item}=this.visitor,record=this.data.visitors[item.id];
   this.visitor=null;
-  const success=greet===item.likesGreeting;
-  if(success)this.data.visitors[item.id].collected=true;
-  const full=success&&VISITORS.every(v=>this.data.visitors[v.id].collected);
-  return success?(item.reply+(full?' 圖鑑集齊了！':'')):
-   item.name+'未收錄，下次再試。';
+  record.collected=true;
+  return {item,visits:record.visits};
  }
  offline(since,date=this.now()){
   if(!Number.isFinite(since)||since<=this.data.lastAway||date.getTime()-since<2*60*60*1000)return false;

@@ -4,6 +4,8 @@
 
 const {Life,CAT_IDS,NAMES,LETTERS,VISITORS,dateKey}=root.RoomLife;
 const between=(value,min,max)=>Math.max(min,Math.min(max,value));
+const VISITOR_REACTION_SECONDS=3;
+const VISITOR_FADE_SECONDS=.5;
 const BLOCKED_STATES=new Set(['hidden','storm-hidden','hospital','toilet','litter-kick','reward-roll']);
 const POSES={
  smile:{state:'curious-hello',glyph:'♡'},
@@ -27,6 +29,7 @@ class LifeRoom {
   this.time=0;
   this.started=false;
   this.cueDuration=1.45;
+  this.visitorReaction=null;
   this.bubbleButtons=Object.fromEntries(CAT_IDS.map(id=>[id,ui.byId('bubble-'+id)]));
   for(const id of CAT_IDS)this.bubbleButtons[id].onclick=()=>this.replyBubble(id);
   this.littleCard=ui.byId('little-card');
@@ -75,6 +78,7 @@ class LifeRoom {
  tick(dt){
   if(!this.started)return;
   this.time+=dt;
+  this.finishVisitorReaction();
   const {life,world}=this;
   const roomPanelOpen=this.roomPanelOpen();
   life.bubblesAt(this.time,world.cats,world.cleanliness);
@@ -240,7 +244,7 @@ class LifeRoom {
   const {byId}=this.ui,scene=byId('scene'),width=scene.clientWidth,height=scene.clientHeight;
   const pair=byId('pair-choices'),visitor=byId('visitor-knock');
   pair.hidden=!this.life.pair||obscured;
-  visitor.hidden=!this.life.visitor||obscured||close;
+  visitor.hidden=!this.life.visitor||!!this.visitorReaction||obscured||close;
   if(!visitor.hidden){
    const p=project(102,105);
    visitor.style.left=Math.round(between(p.x,45,width-48))+'px';visitor.style.top=Math.round(between(p.y-51,4,height-62))+'px';
@@ -319,14 +323,13 @@ class LifeRoom {
   byId('little-open').removeAttribute('aria-label');
   this.ui.setFooterCard('little',true);
  }
- openGuide(outcome=null){
+ openGuide(){
   const {button,text}=this.ui;
   const intro=document.createElement('div');
   intro.className='visitor-guide-intro';
   intro.append(text('p','只記圖鑑，不影響數值。','dialog-muted'));
   if(this.life.visitor)intro.append(button('看看訪客',()=>this.openVisitor(),'dialog-primary'));
   const nodes=[intro];
-  if(outcome)nodes.push(text('p',outcome,'dialog-result'));
   const cards=document.createElement('ul');cards.className='visitor-guide';
   for(const v of VISITORS){
    const d=this.life.data.visitors[v.id],card=document.createElement('li'),icon=text('span','●','visitor-icon');
@@ -337,19 +340,46 @@ class LifeRoom {
    card.append(icon,copy);cards.append(card);
   }
   nodes.push(cards);
-  if(!outcome&&VISITORS.every(v=>this.life.data.visitors[v.id].collected))nodes.push(text('p','圖鑑集齊了！','dialog-result'));
+  if(VISITORS.every(v=>this.life.data.visitors[v.id].collected))nodes.push(text('p','圖鑑集齊了！','dialog-result'));
   this.open('訪客圖鑑','guide',nodes);
+ }
+ visitorInWindow(){
+  const reaction=this.visitorReaction;
+  if(!reaction)return this.life.visitor;
+  const age=this.time-reaction.startedAt;
+  const opacity=between(1-(age-VISITOR_REACTION_SECONDS)/VISITOR_FADE_SECONDS,0,1);
+  return {item:reaction.item,symbol:reaction.symbol,age,opacity};
  }
  openVisitor(){
   if(!this.life.visitor){this.openGuide();return;}
   const {item}=this.life.visitor,{text,button}=this.ui;
   const nodes=[text('p',item.nature)];
-  for(const [label,greet] of [['輕聲打招呼',true],['安靜看著牠',false]])
-   nodes.push(button(label,()=>{
-    const outcome=this.life.answerVisitor(greet);
-    this.ui.save();this.updateBadges();this.openGuide(outcome);
-   },'dialog-choice'));
+  for(const [label,symbol] of [['輕聲打招呼','♥'],['輕輕唱歌','♪']]){
+   nodes.push(button(label,()=>this.reactToVisitor(symbol),'dialog-choice'));
+  }
   this.open(item.name+' · '+item.kind,'visitor',nodes);
+ }
+ reactToVisitor(symbol){
+  const result=this.life.answerVisitor();
+  if(!result)return;
+  // Keep drawing the same visit after recording the answer and clearing its model state.
+  this.visitorReaction={...result,symbol,startedAt:this.time};
+  this.dialogMode='visitor-reaction';
+  this.ui.body.replaceChildren();
+  this.ui.save();this.updateBadges();
+ }
+ finishVisitorReaction(){
+  const reaction=this.visitorReaction;
+  if(!reaction||this.time-reaction.startedAt<VISITOR_REACTION_SECONDS+VISITOR_FADE_SECONDS)return;
+  this.visitorReaction=null;
+  if(!this.ui.dialog.open||this.dialogMode!=='visitor-reaction')return;
+  const {item,visits}=reaction;
+  const line=this.ui.text('p',`已經記入圖鑑了，${item.name}來過 ${visits} 次。`);
+  line.setAttribute('role','status');
+  line.tabIndex=-1;
+  this.open(item.name,'visitor-result',[line]);
+  this.ui.dialog.setAttribute('data-visitor-result','');
+  line.focus({preventScroll:true});
  }
  openLetters(){
   const {text}=this.ui,letters=this.life.data.letters;
