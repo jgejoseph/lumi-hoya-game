@@ -46,6 +46,9 @@ const AUDIO_MODE={NORMAL:'NORMAL',THREAT:'THREAT',MUTED:'MUTED'};
 let started=false,last=0,elapsed=0,zoom=1,focus={x:120-ROOM_SHIFT_X,y:160},drag=null,stroke=null,noteUntil=0,lastHud=0,lastSave=0,music=false,audio=null,bgmClock=0,bgmStep=0,particles=[],pointerId=null,audioMode=AUDIO_MODE.MUTED,mosquitoVoice=null,mosquitoResumePending=false,lastMosquitoResume=-Infinity,pendingAmbientSound=null,rainVoice=null;
 let dangerBuffer=null,dangerLoad=null,dangerLoop=null,threatAudioOwner=null,pendingThreatCue=null;
 const thunderVoices=new Set();
+document.addEventListener('pointerdown',event=>{
+ if(event.target.closest('#daily-open,#visitors-open,#visitor-knock,#food,[data-reward],#serve-treat'))haptic('press',8,.1);
+});
 const hapticTimes={};let lastPurr=-1,lastBell=-1,lastBellDingTime=0;
 function haptic(kind,pattern,interval=.3){
  if(document.hidden||elapsed-(hapticTimes[kind]??-1)<interval)return;hapticTimes[kind]=elapsed;
@@ -127,29 +130,42 @@ function resizeRoom(){
 }
 resizeRoom();
 if(typeof ResizeObserver==='function')new ResizeObserver(resizeRoom).observe(canvas);else addEventListener('resize',resizeRoom);
-const wallImages=new Map();
-function wallImage(path){
- if(!wallImages.has(path)){const image=new Image();image.src=path;wallImages.set(path,image);}
- return wallImages.get(path);
+const wallFrames=Array.from({length:4},(_,i)=>({x:130+i*32,y:75,width:29,height:36}));
+const wallPreviews=new WeakMap();
+function wallVisible(){
+ return !world.ownsCollection('photos')||world.displayed('photos');
 }
 function drawPhotoWall(){
- const photos=polaroidFeature?.manager.state.photos||[];
- for(let i=0;i<4;i++){
-  const x=224+i%2*17,y=72+Math.floor(i/2)*24,photo=photos[i];
-  rect(x,y,15,20,'#9c896b');rect(x+1,y+1,13,17,'#f5e8cc');rect(x+2,y+2,11,12,'#d6c7aa');
-  if(!photo)continue;
-  const base='assets/polaroid/',back=wallImage(base+'background/'+photo.backgroundId);
-  const subject=wallImage(base+'main/'+photo.cat+'/'+photo.subjectId);
-  g.save();g.beginPath();g.rect(x+2,y+2,11,12);g.clip();
-  if(back.naturalWidth)g.drawImage(back,x+2,y+2,11,12);
-  if(subject.naturalWidth){
-   const size=Math.min(13/subject.naturalWidth,13/subject.naturalHeight);
-   const w=subject.naturalWidth*size,h=subject.naturalHeight*size;
-   g.drawImage(subject,x+7.5-w/2,y+14-h,w,h);
+ if(!wallVisible())return;
+ const photos=polaroidFeature.manager.state.photos;
+ const framed=world.displayed('photos');
+ if(framed)rect(128,73,129,40,'#a17a55');
+ wallFrames.forEach(({x,y,width,height},index)=>{
+  rect(x,y,width,height,framed?'#ddb780':'#ae977a');
+  rect(x+1,y+1,width-2,height-2,'#fff8e8');
+  const photo=photos[index];
+  if(!photo){
+   label('還沒',x+14,y+16,'#655542',10);
+   label('拍照',x+14,y+27,'#655542',10);
+   return;
+  }
+  if(!wallPreviews.has(photo))wallPreviews.set(photo,polaroidFeature.card(photo));
+  const card=wallPreviews.get(photo);
+  const size=25;
+  g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.translate(x+2,y+2);g.beginPath();g.rect(0,0,size,size);g.clip();
+  for(const img of card.querySelectorAll('img')){
+   if(!img.naturalWidth)continue;
+   if(img.classList.contains('photo-background'))g.drawImage(img,0,0,size,size);
+   else if(img.classList.contains('photo-subject')){
+    const w=(parseFloat(img.style.width)||84)*size/100;
+    const h=w*img.naturalHeight/img.naturalWidth;
+    const left=img.style.left?parseFloat(img.style.left)*size/100:(size-w)/2;
+    const top=img.style.top?parseFloat(img.style.top)*size/100:size-h;
+    g.drawImage(img,left,top,w,h);
+   }else g.drawImage(img,(photo.transforms?.foregroundX??2)*size/100,size*.68,size*.34,size*.34);
   }
   g.restore();
-  rect(x+3,y+16,6,1,'#b39b7a');
- }
+ });
 }
 function catDepth(cat){
  if(cat.state==='scratch-tree'||cat.level||cat.jump?.level)return 259;
@@ -172,7 +188,7 @@ function drawRoomCollection(t){
   g.quadraticCurveTo(88,192,66,192);g.quadraticCurveTo(44,192,35,168);g.fill();
   g.strokeStyle='#e8ddbf';g.lineWidth=2;g.beginPath();g.moveTo(37,170);g.quadraticCurveTo(67,189,95,170);g.stroke();g.restore();
  }
- if(world.displayed('photos'))drawPhotoWall();
+
  if(!world.displayed('projector'))return;
  rect(227,149,13,5,'#8d8a9a');oval(233,148,7,4,'#b0a8b2');oval(233,146,3,2,'#ded2a9');
  if(!world.outdoorNight&&!world.isGoodnightMode)return;
@@ -219,6 +235,20 @@ function drawLifeWindow(t){
  g.restore();
 }
 let windowBurst=null;
+let lastBurstSound=-1,nextChime=0;
+function seasonalSounds(t,christmas){
+ if(!started||!music||!audio||audio.state!=='running'||world.isGoodnightMode||world.wolf||world.storm)return;
+ if(windowBurst&&windowBurst.age>=.7&&windowBurst.age<1&&lastBurstSound!==Math.floor(t/6)){
+  lastBurstSound=Math.floor(t/6);
+  tone(130,.23,'sine',.014,0,48);
+  tone(104,.19,'sine',.009,.17,42);
+ }
+ if(christmas&&world.displayed('snow')&&t>=nextChime){
+  nextChime=t+35;
+  tone(1046,.55,'sine',.006);
+  tone(1318,.65,'sine',.004,.18);
+ }
+}
 let festiveTree=false,pumpkinHat=false,redScarf=false;
 function pumpkin(x,y,lit=false){
  g.save();g.translate(x,y);
@@ -344,7 +374,7 @@ function room(t){
   oval(48,117,8,5,'#afc398');oval(94,108,7,4,'#8fa983');rect(20,139,94,3,'#78936f');g.restore();
  }
  if(christmas&&world.displayed('snow'))drawWindowSnow(t);
- wonders.drawWindow(g,world);drawPlane();drawBird();drawVisitors(t,CatRoom.newYearWindow(date));drawLifeWindow(t);
+ wonders.drawWindow(g,world);drawPlane();drawBird();drawVisitors(t,CatRoom.newYearWindow(date));seasonalSounds(t,christmas);drawLifeWindow(t);
  const flash=storm&&!storm.ending?(Math.max(0,1-storm.flashAge/.2)*.7+Math.max(0,1-Math.abs(storm.flashAge-.3)/.16)*.24)*stormFade*1.4:0;
  if(storm){g.save();g.beginPath();g.rect(20,29,94,113);g.clip();g.globalAlpha=stormFade*.38;rect(20,29,94,113,'#354a5b');g.globalAlpha=stormFade;for(let i=0;i<28;i++){const x=22+(i*37%91),y=29+((i*53+t*48)%119);line(x,y,x-2,y+7,world.outdoorNight?'#a3bbc6':'#829faa');}if(flash&&!storm.curtainClosed){g.globalAlpha=flash*.38;rect(20,29,94,113,'#f7f2dd');}g.restore();}
  rect(65,27,4,118,flash?'#706e67':'#f4e9cd');rect(18,82,98,4,flash?'#706e67':'#f4e9cd');
@@ -352,8 +382,8 @@ function room(t){
  if(world.isGoodnightMode||storm?.curtainClosed&&!storm.ending){poly([[8,22],[67,22],[66,143],[8,147]],'#c9b596');poly([[67,22],[124,22],[127,147],[66,143]],'#c2ad90');for(const x of [17,30,43,56,78,91,104,117])line(x,25,x+(x<67?-4:4),142,'#aa9578');line(66,23,66,145,'#8f7e68',2);if(flash&&storm?.curtainClosed){g.globalAlpha=flash*.35;rect(9,23,116,122,'#fff2d0');g.globalAlpha=1;}}else if(world.messyObjects.curtain){poly([[11,22],[35,25],[27,103],[34,145],[8,149]],'#f4e6ce');poly([[104,22],[123,28],[116,82],[127,149],[108,140]],'#f4e6ce');line(20,28,25,142,'#c9b99e',2);line(116,31,113,137,'#c9b99e',2);line(31,39,111,54,'#b69b79',2);}else{poly([[11,22],[32,22],[29,87],[20,145],[8,149]],'#f4e6ce');poly([[104,22],[123,22],[127,149],[114,145],[109,86]],'#f4e6ce');line(20,29,14,142,'#dfcfb1');line(115,29,121,143,'#dfcfb1');}rect(6,18,122,4,'#9a8161');
  // Wall shelf and small still life.
  rect(151,61,65,5,'#af8b65');rect(155,66,3,6,'#c1a17a');rect(207,66,3,6,'#c1a17a');rect(156,43,5,18,'#9b9d80');rect(162,41,5,20,'#cfaa81');rect(168,45,4,16,'#a8b7ae');line(163,45,166,45,'#f0d4aa');plant(202,52,.65);wonders.drawBouquet(g,world);
- g.save();g.translate(5,-8);drawPainting(world.paintingIndex);g.restore();
- rect(196,84,19,22,'#a9a48a');rect(198,86,15,18,'#efdfbd');poly([[200,100],[203,94],[206,98],[210,90],[211,102]],'#92a183');
+ g.save();g.translate(-182,-17);drawPainting(world.paintingIndex);g.restore();
+ drawPhotoWall();
  // Sideboard, round radio and warm lamp.
  rect(142,158,84,35,'#bb926b');rect(139,154,89,5,'#d1ad81');rect(148,165,32,22,'#c7a27b');rect(185,165,33,22,'#c7a27b');rect(162,173,4,2,'#8e775d');rect(199,173,4,2,'#8e775d');if(world.wolf||world.storm?.thunderStarted&&(!world.storm.curtainClosed||world.storm.releaseWhenHidden)){rect(151,161,62,32,'#51483f');rect(148,161,7,32,'#c7a27b');rect(210,161,7,32,'#c7a27b');const glance=Math.round(Math.sin(t*3)*2);for(const c of world.cats)if(c.state==='hidden'||c.state==='storm-hidden'){const x=(c.id==='lumi'?165:198)+glance;rect(x-3,181,2,2,'#d2e3c2');rect(x+3,181,2,2,'#d2e3c2');}}rect(147,193,5,7,'#947958');rect(216,193,5,7,'#947958');
  rect(151,139,25,15,'#8c9580');rect(153,141,21,11,'#bdc0a3');for(let x=155;x<168;x+=3)line(x,143,x,149,'#919c85');oval(171,147,2,2,'#6e7d6a');line(157,138,168,133,'#8e8066');
@@ -584,12 +614,14 @@ function drawCat(c,t){
   drawCat({...c,state:'peek-face',peekAmount:amount,peekSpot:hide.spot},t);return;
  }
  if(c.healthGlowUntil>world.time&&!c.health?.hospital){const feet=c.y-(c.z||0)-(c.lift||0),pulse=Math.sin(t*7)*2;g.save();g.globalAlpha=.75;g.strokeStyle='#ffde78';g.lineWidth=2;g.beginPath();g.ellipse(c.x,feet-18,24+pulse,26+pulse,0,0,Math.PI*2);g.stroke();for(let i=0;i<5;i++){const a=i*Math.PI*2/5+t;label('✦',c.x+Math.cos(a)*27,feet-18+Math.sin(a)*26,'#f5c85f',8);}g.restore();}if(c.health?.hospital)return;if(c.health?.sick||c.health?.dizzy&&c.state!=='eat'&&c.state!=='walk'){drawCareCat(c,t);return;}if(['hidden','storm-hidden'].includes(c.state))return;const p=palette[c.id],chase=c.state==='chase-critter',walk=['walk','come-to-player','jump','chase-critter','pair-chase'].includes(c.state)||c.state==='furniture-tree'&&c.furnitureVisit.elapsed<.9,sleep=c.sleeping||c.state==='social-rest'||c.state==='lounge'||c.state==='curious-sun'||c.state==='peek-face'||c.state==='furniture-hammock',play=c.state==='play',rub=c.state==='rub',knead=c.state==='knead',litterKick=c.state==='litter-kick',stretching=c.state==='wake-stretch'||c.state==='curious-stretch',groomingPair=c.state==='groom-companion',hello=c.state==='curious-hello',front=hello||stretching||['turn-look','come-to-player','pet-happy','watch-critter','litter-kick','curious-radio','curious-picture','curious-lamp','peek-face','peek-kiss'].includes(c.state)||world.close===c.id&&!chase||c.rewardTeethUntil>world.time;
- const cycle=Math.sin(c.age*(chase?17:c.id==='hoya'?13:9)),breath=Math.sin(t*2.4)*.45,hop=play?Math.max(0,Math.sin(c.age*7))*7:0;
+ const cycle=Math.sin(c.age*(chase?17:c.id==='hoya'?13:9)*(walk ? .86:1)),breath=Math.sin(t*2.4)*.45,hop=play?Math.max(0,Math.sin(c.age*7))*7:0;
  const bellHop=bellReaction&&c.id==='lumi'?Math.max(0,Math.sin(Math.min(bellAge/.75,1)*Math.PI))*10:0;
- const feet=c.y-(c.z||0)-(c.lift||0)-bellHop,lean=rub?(1+Math.sin(c.age*2.5))*2:0;
- if((windowBurst||(festiveTree&&t%16<3))&&g.canvas===canvas&&!bellReaction&&!world.close&&!c.sleeping&&!c.goal&&!c.level&&
+ // Ease the apex without moving takeoff or landing in simulation time.
+ const lift=c.jump?24*Math.pow(Math.max(0,c.lift/24),.84):(c.lift||0);
+ const feet=c.y-(c.z||0)-lift-bellHop,lean=rub?(1+Math.sin(c.age*2.5))*2:0;
+ if(((windowBurst&&windowBurst.age>.32)||(festiveTree&&t%16<3))&&g.canvas===canvas&&!bellReaction&&!world.close&&!c.sleeping&&!c.goal&&!c.level&&
     ['sit','idle'].includes(c.state)&&c.y>198){
-  CatPoses.back(g,c,feet,t);
+  CatPoses.back(g,c,feet,windowBurst?t*.8:t);
   if(festiveTree)drawChristmasHat(c.x,feet-39);
   return;
  }
@@ -902,6 +934,7 @@ function renderDaily(focus=false){
     const result=world.answerDailyChoice(count,index,answeredAt);
     if(!result)return;
     if(count===0)day.night=world.outdoorNight;
+    haptic('decision',9);
     lifeRoom.rememberCat(result.id);
     save();hud();showDailyCloseUp(result,visual,outcome);
    },'footer-card-choice'));
@@ -1238,7 +1271,7 @@ function stopMosquitoBuzz(){if(!mosquitoVoice)return;for(const node of [mosquito
 function syncMosquitoBuzz(){const wanted=world.mosquito&&!world.wolf&&!world.isGoodnightMode&&music&&!document.hidden&&!pageAudioSuspended&&!audioPaused;if(!wanted){stopMosquitoBuzz();mosquitoResumePending=false;return;}if(audio?.state!=='running'){stopMosquitoBuzz();if(!mosquitoResumePending&&elapsed-lastMosquitoResume>2){mosquitoResumePending=true;lastMosquitoResume=elapsed;unlock().then(()=>{mosquitoResumePending=false;if(world.mosquito)syncMosquitoBuzz();});}return;}if(mosquitoVoice)return;const agent=navigator.userAgent||'',mobile=navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod/i.test(agent)||/Macintosh/i.test(agent)&&navigator.maxTouchPoints>1,boost=mobile?1.5:1,osc=audio.createOscillator(),lfo=audio.createOscillator(),swell=audio.createOscillator(),gain=audio.createGain(),mod=audio.createGain(),swellMod=audio.createGain(),t=audio.currentTime;osc.type='sawtooth';osc.frequency.value=350;lfo.type='sine';lfo.frequency.value=7.2;swell.type='sine';swell.frequency.value=.38;gain.gain.value=.0044*boost;mod.gain.value=.0008*boost;swellMod.gain.value=.0015*boost;lfo.connect(mod);mod.connect(gain.gain);swell.connect(swellMod);swellMod.connect(gain.gain);osc.connect(gain);gain.connect(audio.destination);mosquitoVoice={osc,lfo,swell,gain,mod,swellMod};voices.add(osc);voices.add(lfo);voices.add(swell);osc.start(t);lfo.start(t);swell.start(t);}
 function ambientSound(type,id,critterId=null){if(document.hidden||pageAudioSuspended||audioPaused)return;if(type==='squeak'&&(!critterId||world.critter?.soundId!==critterId))return;if(type==='scoop'){haptic('scoop',8,.07);if(!music)return;}if(music&&audio?.state==='running'){sound(type,id,type!=='scoop');return;}pendingAmbientSound={type,id,critterId,expires:elapsed+4};}
 function flushAmbientSound(){if(document.hidden||pageAudioSuspended||audioPaused)return;const cue=pendingAmbientSound;if(!cue||elapsed>cue.expires){pendingAmbientSound=null;return;}if(cue.type==='squeak'&&(!cue.critterId||world.critter?.soundId!==cue.critterId)){pendingAmbientSound=null;return;}if(music&&!audioPaused&&audio?.state==='running'){pendingAmbientSound=null;sound(cue.type,cue.id,cue.type!=='scoop');}}
-function sound(type,id=world.selected,withHaptic=true){if(document.hidden||pageAudioSuspended||audioPaused)return;if(type==='angry')haptic('bite',[30,45,55],.8);if(type==='toy')haptic('toy',[10,35,10],.35);if(type==='land')haptic('land',12,.3);if(type==='scoop'&&withHaptic)haptic('scoop',8,.07);if(type==='thump')haptic('wolf',[20,25,30],.1);if(type==='swat')haptic('swat',[24,20,38],.55);if(!music||audioPaused||!audio||audio.state!=='running')return;if(type==='purr'){if(elapsed-lastPurr<.5)return;lastPurr=elapsed;}if(type==='ambulance'){for(let i=0;i<8;i++)tone(i%2?1040:760,.36,'triangle',.045,i*.36,i%2?760:1040);}if(type==='hide-dash'){tone(390,.13,'sine',.035,0,900);tone(720,.18,'triangle',.032,.11,280);}if(type==='water-flower'){tone(760,.12,'sine',.022,0,490);tone(620,.12,'sine',.019,.16,420);tone(820,.1,'sine',.016,.3,560);}if(type==='thunder')thunderSound();if(type==='plane'){tone(88,8,'triangle',.018,0,68);tone(132,8,'sine',.011,0,96);}if(type==='howl'){tone(320,1.4,'triangle',.065,0,510);tone(510,1.2,'sine',.055,.3,390);tone(390,.75,'sine',.045,1.2,560);}if(type==='bark'){tone(310,.16,'square',.055,0,190);tone(360,.18,'square',.05,.23,205);}if(type==='roar'){tone(105,1.2,'sawtooth',.075,0,62);tone(155,1.05,'triangle',.055,.12,82);}if(type==='mouse-flee'){tone(1250,.1,'square',.065,0,2200);tone(1700,.08,'triangle',.05,.11,2450);}if(type==='critter-hit'){tone(340,.06,'square',.055,0,120);tone(980,.08,'triangle',.035,.04,1500);}if(type==='gecko-call'){tone(2250,.055,'square',.035,0,1780);tone(2050,.06,'triangle',.03,.09,1540);}if(type==='gecko-scurry')tone(520,.045,'triangle',.018,0,760);if(type==='squeak'){tone(900,.13,'triangle',.078,0,1720);tone(1290,.1,'square',.045,.03,2050);tone(1020,.13,'triangle',.072,.2,1800);tone(1430,.09,'square',.04,.23,2160);}if(type==='drink'){tone(430,.09,'sine',.038,0,260);tone(570,.07,'triangle',.032,.13,330);tone(390,.1,'sine',.03,.28,230);}if(type==='dog-love'){tone(620,.12,'sine',.022);tone(820,.18,'sine',.018,.12);}if(type==='swat'){tone(115,.15,'square',.12,0,42);tone(720,.055,'triangle',.085,0,180);tone(1480,.04,'square',.045,.045,390);}if(type==='scoop'){for(let i=0;i<14;i++)tone(700+Math.random()*1800,.055,'triangle',.045,i*.045,180);}if(type==='thump')tone(150,.18,'triangle',.11,0,45);if(type==='jump')tone(220,.13,'sine',.027,0,440);if(type==='chirp'){tone(1900,.12,'sine',.021,0,2700);tone(2500,.08,'sine',.016,.15,2100);}if(type==='land')tone(95,.09,'sine',.026,0,55);if(type==='meow'){meowVoice(id);}if(type==='purr'){for(let i=0;i<7;i++){tone(86+i%2*12,.13,'triangle',.1,i*.09,72);tone(170,.12,'sine',.036,i*.09,145);}}if(type==='eat'){tone(190,.045,'triangle',.02,0,90);tone(260,.05,'triangle',.015,.06,110);}if(type==='toy'){tone(1800,.06,'sine',.025);tone(2300,.08,'sine',.016,.07);}if(type==='scratch'){for(let i=0;i<8;i++){tone(650+(i%3)*90,.055,'triangle',.048,i*.12,290);tone(1650+(i%2)*230,.032,'sawtooth',.016,i*.12,900);}}if(type==='bell'){const delay=Math.max(0,lastBellDingTime-audio.currentTime);tone(880,.12,'sine',.026,delay);tone(1320,.2,'sine',.018,delay+.1);lastBellDingTime=audio.currentTime+delay+.18;}if(type==='reward-sparkle'){tone(1250,.16,'sine',.026);tone(1850,.27,'sine',.022,.12);tone(2450,.32,'sine',.016,.25);}if(type==='angry'){tone(155,.3,'sawtooth',.018,0,80);}}
+function sound(type,id=world.selected,withHaptic=true){if(document.hidden||pageAudioSuspended||audioPaused)return;if(type==='angry')haptic('bite',[30,45,55],.8);if(type==='toy')haptic('toy',[10,35,10],.35);if(type==='land')haptic('land',12,.3);if(type==='scoop'&&withHaptic)haptic('scoop',8,.07);if(type==='thump')haptic('wolf',[20,25,30],.1);if(type==='swat')haptic('swat',[24,20,38],.55);if(!music||audioPaused||!audio||audio.state!=='running')return;if(type==='purr'){if(elapsed-lastPurr<.5)return;lastPurr=elapsed;}if(type==='ambulance'){for(let i=0;i<8;i++)tone(i%2?1040:760,.36,'triangle',.045,i*.36,i%2?760:1040);}if(type==='hide-dash'){tone(390,.13,'sine',.035,0,900);tone(720,.18,'triangle',.032,.11,280);}if(type==='water-flower'){tone(760,.12,'sine',.022,0,490);tone(620,.12,'sine',.019,.16,420);tone(820,.1,'sine',.016,.3,560);}if(type==='thunder')thunderSound();if(type==='plane'){tone(88,8,'triangle',.018,0,68);tone(132,8,'sine',.011,0,96);}if(type==='howl'){tone(320,1.4,'triangle',.065,0,510);tone(510,1.2,'sine',.055,.3,390);tone(390,.75,'sine',.045,1.2,560);}if(type==='bark'){tone(310,.16,'square',.055,0,190);tone(360,.18,'square',.05,.23,205);}if(type==='roar'){tone(105,1.2,'sawtooth',.075,0,62);tone(155,1.05,'triangle',.055,.12,82);}if(type==='mouse-flee'){tone(1250,.1,'square',.065,0,2200);tone(1700,.08,'triangle',.05,.11,2450);}if(type==='critter-hit'){tone(340,.06,'square',.055,0,120);tone(980,.08,'triangle',.035,.04,1500);}if(type==='gecko-call'){tone(2250,.055,'square',.035,0,1780);tone(2050,.06,'triangle',.03,.09,1540);}if(type==='gecko-scurry')tone(520,.045,'triangle',.018,0,760);if(type==='squeak'){tone(900,.13,'triangle',.078,0,1720);tone(1290,.1,'square',.045,.03,2050);tone(1020,.13,'triangle',.072,.2,1800);tone(1430,.09,'square',.04,.23,2160);}if(type==='drink'){tone(430,.09,'sine',.038,0,260);tone(570,.07,'triangle',.032,.13,330);tone(390,.1,'sine',.03,.28,230);}if(type==='dog-love'){tone(620,.12,'sine',.022);tone(820,.18,'sine',.018,.12);}if(type==='swat'){tone(115,.15,'square',.12,0,42);tone(720,.055,'triangle',.085,0,180);tone(1480,.04,'square',.045,.045,390);}if(type==='scoop'){for(let i=0;i<14;i++)tone(700+Math.random()*1800,.055,'triangle',.045,i*.045,180);}if(type==='thump')tone(150,.18,'triangle',.11,0,45);if(type==='jump')tone(220,.13,'sine',.027,0,440);if(type==='chirp'){tone(1900,.12,'sine',.021,0,2700);tone(2500,.08,'sine',.016,.15,2100);}if(type==='land')tone(95,.09,'sine',.026,0,55);if(type==='meow'){meowVoice(id);}if(type==='purr'){for(let i=0;i<7;i++){tone(86+i%2*12,.13,'triangle',.023,i*.09,72);tone(170,.12,'sine',.009,i*.09,145);}}if(type==='eat'){tone(190,.045,'triangle',.02,0,90);tone(260,.05,'triangle',.015,.06,110);}if(type==='toy'){tone(1800,.06,'sine',.025);tone(2300,.08,'sine',.016,.07);}if(type==='scratch'){for(let i=0;i<8;i++){tone(650+(i%3)*90,.055,'triangle',.048,i*.12,290);tone(1650+(i%2)*230,.032,'sawtooth',.016,i*.12,900);}}if(type==='bell'){const delay=Math.max(0,lastBellDingTime-audio.currentTime);tone(880,.12,'sine',.026,delay);tone(1320,.2,'sine',.018,delay+.1);lastBellDingTime=audio.currentTime+delay+.18;}if(type==='reward-sparkle'){tone(1250,.16,'sine',.026);tone(1850,.27,'sine',.022,.12);tone(2450,.32,'sine',.016,.25);}if(type==='angry'){tone(155,.3,'sawtooth',.018,0,80);}}
 function meowVoice(id){
  if(!music||audioPaused||document.hidden||!audio||audio.state!=='running')return;
  const f=id==='hoya'?610:420,d=id==='hoya'?.58:.82;
@@ -1258,6 +1291,13 @@ function projectLife(x,y){
 let bodyTap=null;
 function hit(c,p){const feet=c.y-(c.z||0)-(c.lift||0);return Math.abs(p.x-c.x)<22&&p.y>feet-44&&p.y<feet+8;}
 canvas.addEventListener('pointerdown',e=>{if(!started||drag||pointerId!==null||world.pendingTreat)return;unlock().then(flushAmbientSound);pointerId=e.pointerId;canvas.setPointerCapture(e.pointerId);const p=screenPoint(e),q=toWorld(p);bodyTap=null;
+ if(!world.close&&wallVisible()){
+  const index=wallFrames.findIndex(({x,y,width,height})=>q.x>=x-1&&q.x<=x+width+1&&q.y>=y-2&&q.y<=y+height+2);
+  if(index>=0){
+   polaroidFeature.viewPhoto(index);
+   return;
+  }
+ }
  if(!world.wolf&&!world.rewardFood&&!(world.storm?.thunderStarted&&!world.storm.curtainClosed)){
   const candidates=world.close?world.cats.filter(c=>c.id===world.close):[...world.cats].sort((a,b)=>lifeRoom.pose(b).y-lifeRoom.pose(a).y);
   for(const cat of candidates){
@@ -1272,11 +1312,11 @@ canvas.addEventListener('pointerdown',e=>{if(!started||drag||pointerId!==null||w
   const furniture=q.x>=101&&q.x<=140&&q.y>=184&&q.y<=235?'tree':Math.abs(q.x-CatRoom.HAMMOCK_X)<=32&&q.y>=164&&q.y<=192?'hammock':q.x>=223&&q.x<=243&&q.y>=138&&q.y<=155?'projector':null;
   if(furniture&&world.visitCollection(furniture))return;
  }
- if(world.paintingAt(q.x,q.y)){openPaintingPanel();return;}if(world.wolf){world.hitWolf(q.x,q.y);return;}});
+ if(world.paintingAt(q.x+182,q.y+17)){openPaintingPanel();return;}if(world.wolf){world.hitWolf(q.x,q.y);return;}});
 canvas.addEventListener('pointermove',e=>{if(e.pointerId!==pointerId)return;
  if(bodyTap&&Math.hypot(e.clientX-bodyTap.x,e.clientY-bodyTap.y)<=9)return;
  bodyTap=null;
- if(!stroke||!world.close)return;const p=screenPoint(e),c=world.cats.find(c=>c.id===world.close),distance=Math.hypot(p.x-stroke.x,p.y-stroke.y),dt=Math.max(.008,(e.timeStamp-stroke.time)/1000);if(sensitive(c,toWorld(p))){world.rejectPet('不喜歡尾巴或下腹被碰','sensitive');}else if(hit(c,toWorld(p))&&hit(c,toWorld(stroke))){if(world.pet(distance,distance/dt))particles.push({x:p.x,y:p.y,life:1.4,kind:'heart'});if(c.state==='pet-happy'&&distance>0)haptic('pet',8,.22);}stroke={...p,time:e.timeStamp};});
+ if(!stroke||!world.close)return;const p=screenPoint(e),c=world.cats.find(c=>c.id===world.close),distance=Math.hypot(p.x-stroke.x,p.y-stroke.y),dt=Math.max(.008,(e.timeStamp-stroke.time)/1000);if(sensitive(c,toWorld(p))){world.rejectPet('不喜歡尾巴或下腹被碰','sensitive');}else if(hit(c,toWorld(p))&&hit(c,toWorld(stroke))){if(world.pet(distance,distance/dt))particles.push({x:p.x,y:p.y,life:1.4,kind:'heart'});if(c.state==='pet-happy'&&distance>0){sound('purr',c.id);haptic('pet',8,.22);}}stroke={...p,time:e.timeStamp};});
 function stopStroke(e){
  if(e.pointerId!==pointerId)return;
  const tapped=bodyTap;
@@ -1286,7 +1326,7 @@ function stopStroke(e){
 for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,stopStroke);
 function dragStart(e,type){if(!started||world.interacting||drag||pointerId!==null)return;e.preventDefault();unlock();const source=e.currentTarget;source.setPointerCapture(e.pointerId);drag={type,id:e.pointerId,source,...screenPoint(e),inside:false};notify(type==='scoop'?'拖鏟子到右下角砂盆。累積到 3 坨才可能有蒼蠅，蒼蠅本身不扣潔淨。':type==='food'?'把小碗拖到房間地板上。':'移動羽毛，選中的貓會持續追著玩。');hud();}
 function offsetTool(p,type){return type==='food'?p:{x:p.x-22,y:p.y+18};}
- for(const type of ['food','toy','scoop']){const source=$(type);source.addEventListener('pointerdown',e=>dragStart(e,type));source.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;if(world.interacting){drag=null;world.toy=null;return;}e.preventDefault();const pointer=screenPoint(e),shown=offsetTool(pointer,type),p=toWorld(shown);if(type==='toy'){p.x=clamp(p.x,world.floorBounds.left+2,world.floorBounds.right-2);p.y=clamp(p.y,20,world.floorBounds.bottom);}Object.assign(drag,shown,{inside:p.x>=world.floorBounds.left&&p.x<=world.floorBounds.right&&p.y>=205&&p.y<=world.floorBounds.bottom});if(type==='toy'){if(drag.lastToyPoint&&Math.hypot(p.x-drag.lastToyPoint.x,p.y-drag.lastToyPoint.y)>2)drag.toyMovingUntil=world.time+.35;drag.lastToyPoint=p;world.toy=world.toyAt(p.x,p.y);if(world.toy)world.toy.movingUntil=drag.toyMovingUntil||-1;drag.inside=!!world.toy;if(world.toy&&elapsed-lastBell>.35){lastBell=elapsed;sound('toy');}}else if(type==='scoop'){const over=p.x>=world.litter.x-23&&p.x<=world.litter.x+25&&p.y>=world.litter.y-17&&p.y<=world.litter.y+21;drag.inside=over;if(over&&!drag.attempted){drag.attempted=true;drag.session=world.beginLitterCleaning();}if(over&&drag.session){if(drag.lastWorld){drag.distance=(drag.distance||0)+Math.hypot(p.x-drag.lastWorld.x,p.y-drag.lastWorld.y);while(drag.distance>=15&&drag.session.progress<drag.session.required){drag.distance-=15;world.scoopLitter(drag.session);}}drag.lastWorld=p;}else drag.lastWorld=null;}});source.addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;const shown=offsetTool(screenPoint(e),type),p=toWorld(shown);if(type==='food'){if(world.dropFood(p.x,p.y))sound('toy');else if(world.foods.length>=2)notify('房間最多放兩盤。');else notify('放在地毯附近的地板上就可以了。');}else if(type==='scoop'&&drag.session&&drag.session.progress<drag.session.required)notify(`再擦 ${drag.session.required-drag.session.progress} 下就乾淨了。`);world.toy=null;drag=null;save();hud();});for(const event of ['pointercancel','lostpointercapture'])source.addEventListener(event,()=>{if(drag?.source===source){drag=null;world.toy=null;hud();}});}
+ for(const type of ['food','toy','scoop']){const source=$(type);source.addEventListener('pointerdown',e=>dragStart(e,type));source.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;if(world.interacting){drag=null;world.toy=null;return;}e.preventDefault();const pointer=screenPoint(e),shown=offsetTool(pointer,type),p=toWorld(shown);if(type==='toy'){p.x=clamp(p.x,world.floorBounds.left+2,world.floorBounds.right-2);p.y=clamp(p.y,20,world.floorBounds.bottom);}Object.assign(drag,shown,{inside:p.x>=world.floorBounds.left&&p.x<=world.floorBounds.right&&p.y>=205&&p.y<=world.floorBounds.bottom});if(type==='toy'){if(drag.lastToyPoint&&Math.hypot(p.x-drag.lastToyPoint.x,p.y-drag.lastToyPoint.y)>2)drag.toyMovingUntil=world.time+.35;drag.lastToyPoint=p;world.toy=world.toyAt(p.x,p.y);if(world.toy)world.toy.movingUntil=drag.toyMovingUntil||-1;drag.inside=!!world.toy;if(world.toy&&elapsed-lastBell>.35){lastBell=elapsed;sound('toy');}}else if(type==='scoop'){const over=p.x>=world.litter.x-23&&p.x<=world.litter.x+25&&p.y>=world.litter.y-17&&p.y<=world.litter.y+21;drag.inside=over;if(over&&!drag.attempted){drag.attempted=true;drag.session=world.beginLitterCleaning();}if(over&&drag.session){if(drag.lastWorld){drag.distance=(drag.distance||0)+Math.hypot(p.x-drag.lastWorld.x,p.y-drag.lastWorld.y);while(drag.distance>=15&&drag.session.progress<drag.session.required){drag.distance-=15;world.scoopLitter(drag.session);}}drag.lastWorld=p;}else drag.lastWorld=null;}});source.addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;const shown=offsetTool(screenPoint(e),type),p=toWorld(shown);if(type==='food'){if(world.dropFood(p.x,p.y)){haptic('feed',9);sound('toy');}else if(world.foods.length>=2)notify('房間最多放兩盤。');else notify('放在地毯附近的地板上就可以了。');}else if(type==='scoop'&&drag.session&&drag.session.progress<drag.session.required)notify(`再擦 ${drag.session.required-drag.session.progress} 下就乾淨了。`);world.toy=null;drag=null;save();hud();});for(const event of ['pointercancel','lostpointercapture'])source.addEventListener(event,()=>{if(drag?.source===source){drag=null;world.toy=null;hud();}});}
 function closeRewardPanel(){const panel=$('reward-panel');panel.hidden=true;$('reward-open').setAttribute('aria-expanded','false');}
 $('reward-open').onclick=()=>{if(!started||world.rewardFood)return;closePaintingPanel();const panel=$('reward-panel'),open=panel.hidden;panel.hidden=!open;$('reward-open').setAttribute('aria-expanded',String(open));if(open)shopHud();};
 function flowerDropAt(point){const p=toWorld(point);return point.x>=0&&point.x<=view.width&&point.y>=0&&point.y<=view.height&&p.x>=-32&&p.x<=8&&p.y>=150&&p.y<=199;}
@@ -1368,6 +1408,7 @@ function offerTreat(event,nearby){
 function feedPendingTreat(){
  if(!world.pendingTreat)return;
  if(!world.serveTreat()){notify('請稍後再餵食。');return;}
+ haptic('feed',9);
  showTreat();save();hud();
 }
 canvas.addEventListener('pointerup',event=>offerTreat(event,false));

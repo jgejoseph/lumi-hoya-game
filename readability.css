@@ -336,3 +336,38 @@ html.placing-treat, html.placing-treat body { overscroll-behavior-y: none; }
 #shop-visitors .visitor-guide li { padding-block: 5px; line-height: 1.4; }
 #shop-visitors .visitor-guide strong { font-size: .875rem; }
 #shop-visitors .visitor-guide p { margin: 0; font-size: .8125rem; }
+
+.photo-modal {
+ background: transparent;
+ backdrop-filter: none;
+ align-items: end;
+ padding: 0 8px max(8px,env(safe-area-inset-bottom));
+}
+.photo-modal__panel {
+ width: min(100%,484px);
+ max-height: 50dvh;
+ background: rgb(255 249 238 / 50%);
+ backdrop-filter: blur(3px);
+ border: 1px solid #c4b79f;
+ border-radius: 14px;
+ padding: 6px 10px;
+ display: flex;
+ flex-direction: column;
+}
+.photo-modal__panel h2 { font-size: 1rem; margin: 3px 32px; }
+.photo-modal__copy { margin: 2px 0; color: #382e24; font-size: .8125rem; }
+.photo-modal__copy:empty { display: none; }
+.photo-modal__body { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.photo-modal__body > .daily-polaroid {
+ width: min(70vw, 260px, calc((50dvh - 120px) * .8));
+ touch-action: none;
+}
+.photo-modal__actions { margin-top: 5px; }
+.photo-modal__actions button { min-height: 36px; font-size: .875rem; }
+.photo-modal__close { top: 2px; }
+.photo-modal__body > .daily-polaroid .daily-polaroid__title { display: none; }
+.photo-modal__body > .daily-polaroid .daily-polaroid__date {
+ bottom: 7%;
+ color: #594b3c;
+ font-size: 12px;
+}
