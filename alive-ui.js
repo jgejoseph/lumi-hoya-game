@@ -239,19 +239,23 @@ class LifeRoom {
   }
   const positions=this.world.cats.map(c=>{
    const cat=this.pose(c),feet=cat.y-(cat.z||0)-(cat.lift||0);
-   return {c,p:project(cat.x,feet-43),offset:0};
+   return {c,p:project(cat.x,feet-43),speech:this.life.bubbles[c.id]};
   });
-  if(positions.every(({c})=>this.life.bubbles[c.id])&&Math.abs(positions[0].p.x-positions[1].p.x)<155&&Math.abs(positions[0].p.y-positions[1].p.y)<66)
-   positions[positions[0].p.y<=positions[1].p.y?0:1].offset=56;
-  for(const {c,p,offset} of positions){
-   const button=this.bubbleButtons[c.id],speech=this.life.bubbles[c.id];
-   button.hidden=!this.started||!speech||obscured||!!this.life.pair||!this.canReact(c)||p.x<0||p.x>width||p.y>height||p.y<0;
+  const visible=positions.filter(({c,p,speech})=>this.started&&speech&&!obscured&&!this.life.pair&&this.canReact(c)
+   &&p.x>=0&&p.x<=width&&p.y>=0&&p.y<=height).sort((a,b)=>a.p.x-b.p.x);
+  const separate=visible.length===2&&Math.abs(visible[0].p.x-visible[1].p.x)<180&&Math.abs(visible[0].p.y-visible[1].p.y)<90;
+  for(const {c,p,speech} of positions){
+   const button=this.bubbleButtons[c.id],index=visible.findIndex(entry=>entry.c===c);
+   button.hidden=index<0;
    if(button.hidden)continue;
-   if(button.textContent!==speech.text){
-    button.textContent=speech.text;button.setAttribute('aria-label',NAMES[c.id]+'：'+speech.text+'　點一下回應');
+   if(button.dataset.line!==speech.text){
+    button.dataset.line=speech.text;
+    button.replaceChildren(this.ui.text('strong',NAMES[c.id]),document.createTextNode(speech.text));
+    button.setAttribute('aria-label',NAMES[c.id]+'：'+speech.text+'　點一下回應');
    }
-   button.style.left=Math.round(between(p.x,84,width-84))+'px';
-   button.style.top=Math.round(between(p.y-offset-5,58,height-8))+'px';
+   const x=separate?width*(index===0?.25:.75):p.x,margin=button.offsetWidth/2+2;
+   button.style.left=Math.round(between(x,margin,width-margin))+'px';
+   button.style.top=Math.round(between(p.y-5,button.offsetHeight+4,height-8))+'px';
   }
  }
  open(title,mode,nodes){
