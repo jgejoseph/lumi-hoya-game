@@ -17,6 +17,7 @@ const roomKey='lumi-hoya-room-v1';
 let saved;
 try{saved=JSON.parse(playStorage.getItem(roomKey));}catch{}
 const world=new World(saved);
+if(!saved?.phase17Bells)world.bells=9999;
 MyCats.prepare(saved);
 const wonders=new LittleWonders();
 let sunflowerBloom=(()=>{const hour=new Date().getHours();return hour>=6&&hour<18?1:0;})();
@@ -659,7 +660,11 @@ function drawCat(c,t){
  oval(0,-2,p.art==='hoya'?14:13,p.art==='hoya'?11:10,p.fur);rect(-13,-5,2,7,p.shade);rect(11,-4,2,6,p.shade);
  if(p.coat)MyCats.markings(p,oval,rect);else if(p.art==='lumi'){oval(0,-1,10,8,p.dark);rect(-12,2,3,3,p.fur);rect(10,2,3,3,p.fur);rect(-9,8,18,2,p.light);rect(-7,10,14,2,p.light);rect(-4,12,8,2,p.fur);}else{oval(0,4,11,5,p.light);rect(-7,-10,14,2,'#e9c38b');rect(-4,-9,2,3,p.shade);rect(2,-9,2,3,p.shade);}
  const celebrating=world.rewardFood?.phase==='celebrate'&&world.rewardFood.targets.includes(c.id),teethSmile=c.rewardTeethUntil>world.time,shut=(bellReaction&&(c.id==='lumi'?bellAge>.28&&bellAge<.47:bellAge>.38&&bellAge<.96))||wonders.grooming(c)>=0||sleep&&c.state!=='peek-face'||rub||knead||groomingPair||c.state==='peek-kiss'||c.petGlow>0||(t%5.7<.14),angry=c.state==='angry'||c.state==='annoyed'||c.state==='bite-warning',tracksMosquito=world.mosquito&&!world.wolf&&!c.sleeping&&!c.jump&&!c.level&&!c.goal&&['idle','sit'].includes(c.state),lookScale=front?1:-c.facing,lookX=tracksMosquito?clamp(Math.round((world.mosquito.x-c.x)/35),-2,2)*lookScale:0,lookY=tracksMosquito?clamp(Math.round((world.mosquito.y-(feet+hy-2))/38),-1,1):0;
- for(const x of [-7,4]){if(celebrating||stretching||teethSmile){line(x-2,0,x+1,-3,p.dark,2);line(x+1,-3,x+4,0,p.dark,2);}else if(shut){line(x,-1,x+3,-1,p.art==='lumi'?'#312f30':'#796043');rect(x-1,-2,1,1,p.dark);}else{rect(x-1,-4,6,6,p.art==='lumi'?'#514846':'#79664c');rect(x,-4,4,5,p.eye);rect(x+1+lookX,-3+lookY,2,4,'#364445');rect(x,-4,2,2,'#fff6db');if(angry)line(x-1,-5,x+4,-2,p.dark,2);}}
+ for(const x of [-7,4]){if(celebrating||stretching||teethSmile){line(x-2,0,x+1,-3,p.dark,2);line(x+1,-3,x+4,0,p.dark,2);}else if(shut){line(x,-1,x+3,-1,p.art==='lumi'?'#312f30':'#796043');rect(x-1,-2,1,1,p.dark);}else if(p.coat==='white'){
+   const cx=x+2;
+   oval(cx,-1,3.5,4,'#76635e');oval(cx,-1,3,3,'#9fc6ca');
+   oval(cx+lookX*.5,-1+lookY,2,3,'#514445');rect(cx-2,-3,2,2,'#fffdf6');
+  }else{rect(x-1,-4,6,6,p.art==='lumi'?'#514846':'#79664c');rect(x,-4,4,5,p.eye);rect(x+1+lookX,-3+lookY,2,4,'#364445');rect(x,-4,2,2,'#fff6db');if(angry)line(x-1,-5,x+4,-2,p.dark,2);}}
  if(c.state==='bite-warning'){rect(-3,4,7,5,'#694747');rect(-2,4,2,2,'#fff4df');rect(2,4,2,2,'#fff4df');}rect(-1,2,3,2,p.nose);if(celebrating||stretching){poly([[-4,5],[4,5],[4,8],[1,11],[-2,11],[-4,8]],'#6e4c49');rect(-2,5,4,1,'#fff3dc');}else{rect(0,4,1,2,p.dark);rect(-2,6,2,1,p.dark);rect(1,6,2,1,p.dark);}
  if(c.state==='peek-kiss'){oval(0,7,3,2,'#b56e79');rect(-1,7,2,3,'#e9a0a2');}
  if(groomingPair){const lick=Math.max(0,Math.sin(c.age*10))*6;rect(-11-lick,4,5+lick,3,'#db8692');}
@@ -742,7 +747,7 @@ function drawDialogPortraits(){
 }
 function notify(text,duration=3.5){if(!text)return;$('note').textContent=MyCats.text(text);$('note').classList.add('visible');noteUntil=elapsed+duration;}
 function showBellGain(amount){if(!amount||typeof document.createElement!=='function')return;const host=$("reward-open"),node=document.createElement("span");if(!host?.appendChild)return;node.className="bell-gain";node.textContent=`🔔 +${amount}`;node.setAttribute('aria-label',`獲得 ${amount} 枚鈴鐺`);node.onanimationend=()=>node.remove?.();host.appendChild(node);}
-function save(){if(MyCats.pending)return;try{playStorage.setItem('lumi-hoya-room-v1',JSON.stringify({...world.snapshot(),alive:lifeRoom.snapshot(),savedAt:awaySince??Date.now()}));}catch{if(!save.warned){notify('此瀏覽器無法儲存，進度僅保留到本次結束。');save.warned=true;}}}
+function save(){if(MyCats.pending)return;try{playStorage.setItem('lumi-hoya-room-v1',JSON.stringify({...world.snapshot(),phase17Bells:true,alive:lifeRoom.snapshot(),savedAt:awaySince??Date.now()}));}catch{if(!save.warned){notify('此瀏覽器無法儲存，進度僅保留到本次結束。');save.warned=true;}}}
 const roomDialog=$('room-dialog'), dialogTitle=$('room-dialog-title'), dialogBody=$('room-dialog-body');
 const lifeRoom=new LifeRoom(saved,{
  world,byId:$,dialog:roomDialog,body:dialogBody,notify,save,hud,haptic,sound,text:makeText,button:actionButton,setFooterCard,
