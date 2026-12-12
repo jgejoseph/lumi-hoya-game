@@ -166,10 +166,11 @@ function drawWoodenTree(){
 }
 function drawRoomCollection(t){
  if(world.displayed('hammock')){
+  g.save();g.translate(CatRoom.HAMMOCK_X-66,0);
   line(38,147,38,171,'#aa8d6a',2);line(94,147,94,171,'#aa8d6a',2);
   g.fillStyle='#a5ad92';g.beginPath();g.moveTo(35,168);g.quadraticCurveTo(67,186,97,168);
   g.quadraticCurveTo(88,192,66,192);g.quadraticCurveTo(44,192,35,168);g.fill();
-  g.strokeStyle='#e8ddbf';g.lineWidth=2;g.beginPath();g.moveTo(37,170);g.quadraticCurveTo(67,189,95,170);g.stroke();
+  g.strokeStyle='#e8ddbf';g.lineWidth=2;g.beginPath();g.moveTo(37,170);g.quadraticCurveTo(67,189,95,170);g.stroke();g.restore();
  }
  if(world.displayed('photos'))drawPhotoWall();
  if(!world.displayed('projector'))return;
@@ -1268,7 +1269,7 @@ canvas.addEventListener('pointerdown',e=>{if(!started||drag||pointerId!==null||w
  }
  if(world.storm?.thunderStarted&&!world.storm.curtainClosed&&q.x>=8&&q.x<=127&&q.y>=18&&q.y<=156){world.closeStormCurtain();save();hud();return;}if(world.critter?.kind==='food-mouse'&&world.hitCritter(q.x,q.y))return;if(world.storm?.thunderStarted&&!world.storm.curtainClosed&&world.paintingAt(q.x,q.y)){openPaintingPanel();return;}if(world.hitFlies(q.x,q.y))return;if(world.storm?.thunderStarted&&!world.storm.curtainClosed)return;if(!world.interacting&&world.cleanFlowerAt(q.x,q.y)){save();hud();return;}if(world.resetObject(q.x,q.y)){save();hud();return;}if(world.hitMosquito(q.x,q.y))return;if(world.hitCritter(q.x,q.y))return;if(world.hitGecko(q.x,q.y))return;if(!world.interacting&&!world.cats.some(c=>hit(c,q))&&Math.abs(q.x-world.fountain.x)<22&&q.y>=world.fountain.y-40&&q.y<=world.fountain.y+6){world.refillWater();save();hud();return;}if(!world.interacting&&Math.hypot(q.x-world.yarn.x,q.y-world.yarn.y)<13){world.playYarn();return;}const flowerNote=!world.cats.some(c=>hit(c,q))&&wonders.inspect(world,q.x,q.y);if(flowerNote){notify(flowerNote,6);return;}if(world.displayed('photos')&&!world.interacting&&q.x>=220&&q.x<=259&&q.y>=68&&q.y<=119){polaroidFeature?.openAlbum();return;}
  if(!world.interacting&&!world.cats.some(c=>hit(c,q))){
-  const furniture=q.x>=101&&q.x<=140&&q.y>=184&&q.y<=235?'tree':q.x>=34&&q.x<=97&&q.y>=164&&q.y<=188?'hammock':q.x>=223&&q.x<=243&&q.y>=138&&q.y<=155?'projector':null;
+  const furniture=q.x>=101&&q.x<=140&&q.y>=184&&q.y<=235?'tree':Math.abs(q.x-CatRoom.HAMMOCK_X)<=32&&q.y>=164&&q.y<=192?'hammock':q.x>=223&&q.x<=243&&q.y>=138&&q.y<=155?'projector':null;
   if(furniture&&world.visitCollection(furniture))return;
  }
  if(world.paintingAt(q.x,q.y)){openPaintingPanel();return;}if(world.wolf){world.hitWolf(q.x,q.y);return;}});
