@@ -22,15 +22,7 @@ const MyCats = (() => {
   try { saved = JSON.parse(localStorage.getItem(key)); } catch {}
   let pending = false, onReady;
   function prepare(room) {
-    if (saved?.lumi && saved?.hoya) return;
-    if (room) {
-      const mark = document.createElement('span');
-      mark.className = 'mark';
-      mark.textContent = 'LH';
-      document.querySelector('#settings-open').replaceWith(mark);
-      return;
-    }
-    pending = true;
+    pending = !room && !(saved?.lumi && saved?.hoya);
   }
   function begin(ready) {
     onReady = ready;
