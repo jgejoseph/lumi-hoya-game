@@ -33,6 +33,7 @@ class LifeRoom {
   this.bubbleButtons=Object.fromEntries(CAT_IDS.map(id=>[id,ui.byId('bubble-'+id)]));
   for(const id of CAT_IDS)this.bubbleButtons[id].onclick=()=>this.replyBubble(id);
   this.littleCard=ui.byId('little-card');
+  this.littleCard.addEventListener('close',()=>{if(!this.littleCard.open)clearTimeout(this.littleHold);});
   ui.byId('little-minimize').onclick=()=>this.hideLittle(true);
   ui.byId('little-close').onclick=()=>this.hideLittle();
   const clicks={'little-open':()=>this.openLittle(),'visitors-open':()=>this.openGuide(),'letters-open':()=>this.openLetters(),'visitor-knock':()=>this.openVisitor()};
@@ -283,7 +284,32 @@ class LifeRoom {
   this.ui.byId('little-open').setAttribute('aria-label',minimized?'展開小插曲':'小插曲');
   this.ui.setFooterCard('little',false);
  }
+ showLittleResult(id,index,result){
+  const body=this.ui.byId('little-body');
+  const kind=({
+   leaf:'leaf',vase:'leaf',rain:'drops',paws:index?'drops':'butterfly',
+   bird:'butterfly',birdfeather:'butterfly',moth:'butterfly',shadow:index?'sparkle':'butterfly',
+   blanket:'hearts',cushion:'hearts',moon:'hearts',sunspot:'hearts'
+  })[id]||'sparkle';
+  const symbols={leaf:'🍃',hearts:'♥♥♥',butterfly:'🦋',drops:'💧💧💧',sparkle:'✦🍃✦'};
+  const stage=document.createElement('div');
+  stage.className='little-effect';
+  stage.dataset.effect=kind;
+  stage.setAttribute('aria-hidden','true');
+  for(const symbol of symbols[kind])stage.append(this.ui.text('span',symbol));
+  const line=this.ui.text('p',result);
+  line.setAttribute('role','status');
+  this.littleHold=setTimeout(()=>{
+   if(!this.littleCard.open)return;
+   body.replaceChildren(stage,line);
+   body.scrollTop=0;
+   stage.addEventListener('animationend',event=>{
+    if(event.target===stage && stage.isConnected && this.littleCard.open)this.hideLittle(true);
+   });
+  },300);
+ }
  openLittle(){
+  clearTimeout(this.littleHold);
   const {byId,button,text}=this.ui,date=this.life.now();
   this.littleDay=dateKey(date);
   const day=this.life.today(date),items=this.life.littleEvents(date);
@@ -302,8 +328,8 @@ class LifeRoom {
     if(id==='bird')this.littleBirdUntil=this.time+7;
     this.react(this.world.current,index?'nuzzle':'hop');
     this.ui.save();this.updateBadges();
-    this.hideLittle(true);
-    this.ui.notify(result);
+    for(const option of options.children)option.disabled=true;
+    this.showLittleResult(id,index,result);
    },'footer-card-choice')));
    nodes.push(options);
   }else nodes.push(text('h3','今日已完成'));

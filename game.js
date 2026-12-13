@@ -17,6 +17,7 @@ const roomKey='lumi-hoya-room-v1';
 let saved;
 try{saved=JSON.parse(playStorage.getItem(roomKey));}catch{}
 const world=new World(saved);
+if(!saved?.phase18Bells)world.bells=9999;
 MyCats.prepare(saved);
 const wonders=new LittleWonders();
 let sunflowerBloom=(()=>{const hour=new Date().getHours();return hour>=6&&hour<18?1:0;})();
@@ -746,7 +747,7 @@ function drawDialogPortraits(){
 }
 function notify(text,duration=3.5){if(!text)return;$('note').textContent=MyCats.text(text);$('note').classList.add('visible');noteUntil=elapsed+duration;}
 function showBellGain(amount){if(!amount||typeof document.createElement!=='function')return;const host=$("reward-open"),node=document.createElement("span");if(!host?.appendChild)return;node.className="bell-gain";node.textContent=`🔔 +${amount}`;node.setAttribute('aria-label',`獲得 ${amount} 枚鈴鐺`);node.onanimationend=()=>node.remove?.();host.appendChild(node);}
-function save(){if(MyCats.pending)return;try{playStorage.setItem('lumi-hoya-room-v1',JSON.stringify({...world.snapshot(),alive:lifeRoom.snapshot(),savedAt:awaySince??Date.now()}));}catch{if(!save.warned){notify('此瀏覽器無法儲存，進度僅保留到本次結束。');save.warned=true;}}}
+function save(){if(MyCats.pending)return;try{playStorage.setItem('lumi-hoya-room-v1',JSON.stringify({...world.snapshot(),phase18Bells:true,alive:lifeRoom.snapshot(),savedAt:awaySince??Date.now()}));}catch{if(!save.warned){notify('此瀏覽器無法儲存，進度僅保留到本次結束。');save.warned=true;}}}
 const roomDialog=$('room-dialog'), dialogTitle=$('room-dialog-title'), dialogBody=$('room-dialog-body');
 const lifeRoom=new LifeRoom(saved,{
  world,byId:$,dialog:roomDialog,body:dialogBody,notify,save,hud,haptic,sound,text:makeText,button:actionButton,setFooterCard,
