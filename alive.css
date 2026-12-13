@@ -114,3 +114,60 @@
 @media (max-width: 360px) {
   .cat-bubble { max-width: min(150px, 48vw); }
 }
+
+/* Keep the motion in the bottom sheet, clear of the result text. */
+.little-effect {
+ --duration:1.2s;
+ position:relative;
+ height:min(104px,21dvh);
+ overflow:hidden;
+ pointer-events:none;
+ animation:little-fade var(--duration) ease-in forwards;
+}
+.little-effect + p { text-align:center; }
+.little-effect span {
+ position:absolute;
+ top:0;
+ left:calc(50% - 16px);
+ width:32px;
+ line-height:32px;
+ text-align:center;
+ font-size:26px;
+ color:#cb6b76;
+ animation:little-fall var(--duration) ease-in-out both;
+}
+.little-effect span:first-child:not(:only-child) { left:calc(50% - 60px); --drift:-12px; }
+.little-effect span:last-child:not(:only-child) { left:calc(50% + 28px); --drift:12px; }
+.little-effect[data-effect=hearts] span { animation-name:little-rise; }
+.little-effect[data-effect=drops] { --duration:1s; }
+.little-effect[data-effect=drops] span { animation-name:little-drop; font-size:21px; }
+.little-effect[data-effect=butterfly] { --duration:1.5s; }
+.little-effect[data-effect=butterfly] span { animation-name:little-flight; }
+.little-effect[data-effect=sparkle] span:not(:nth-child(2)) {
+ color:#b68228; font-size:19px; animation-name:little-glint;
+}
+@keyframes little-fade { 0%,55% {opacity:1} 100% {opacity:0} }
+@keyframes little-fall {
+ 0% {left:35%;transform:rotate(-35deg)}
+ 36% {left:55%;top:30%;transform:rotate(24deg)}
+ 75%,100% {top:calc(100% - 32px);transform:rotate(-18deg)}
+}
+@keyframes little-rise {
+ from {top:calc(100% - 32px);transform:scale(.55)}
+ to {top:0;transform:translate(var(--drift,0),var(--drift,0)) scale(1.15)}
+}
+@keyframes little-drop {
+ from {transform:scale(.55)}
+ to {top:calc(100% - 32px);transform:translateY(var(--drift,0))}
+}
+@keyframes little-flight {
+ 0% {top:calc(100% - 32px);left:19%;transform:rotate(-20deg)}
+ 40% {top:35%;left:43%;transform:rotate(14deg) scaleX(.6)}
+ 65% {top:42%;left:58%;transform:rotate(-8deg)}
+ 100% {top:-15px;left:82%;transform:rotate(25deg)}
+}
+@keyframes little-glint {
+ 0% {top:60%;transform:scale(.2)}
+ 60% {top:40%;transform:scale(1.2) rotate(90deg)}
+ 100% {top:30%;transform:scale(.5) rotate(150deg)}
+}
